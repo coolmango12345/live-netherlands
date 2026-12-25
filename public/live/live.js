@@ -276,3 +276,4 @@ const paintReach = (all, from, minutes) => {
 const places = q => net ? net.find(q).map(([name, lon, lat]) => ({name, lon, lat, hint: 'Train station'})) : []; places.all = () => net ? net.all() : [];
 planner({home: () => home, draw: drawTrip, paint: paintReach, stations: places});
 tick();
+window.started = true;

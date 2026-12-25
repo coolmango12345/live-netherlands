@@ -243,6 +243,13 @@ h1{font-size:34px}
 <form method="dialog"><button>Close</button></form>
 </dialog>
 </main>
+<script>
+// Just after an update, old and new files can mix for a moment and the page does not start. Then load it again, at most once a minute.
+addEventListener('error', () => {
+  if (window.started) return; let last = 0; try { last = +sessionStorage.getItem('live-again'); if (Date.now() - last < 60000) return; sessionStorage.setItem('live-again', Date.now()); } catch { return; }
+  setTimeout(() => location.reload(), 5000);
+}, true);
+</script>
 <script type="module" src="/live/live.js"></script>
 </body>
 </html>
