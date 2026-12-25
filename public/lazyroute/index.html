@@ -43,6 +43,7 @@ h1{white-space:nowrap}
 dialog{border:0;border-radius:18px;background:var(--cream);color:var(--ink);max-width:560px;width:calc(100% - 24px);max-height:82dvh;padding:22px 22px 16px}
 dialog::backdrop{background:#0b1234b0}
 dialog h2{margin:0 0 6px;font-size:26px;letter-spacing:-.02em;line-height:1.1}
+dialog h2:focus{outline:0}
 dialog p{margin:0 0 12px}
 dialog dl{margin:0 0 14px;font-size:15px;line-height:1.4}
 dialog dt{font-weight:600;margin-top:10px}
@@ -207,7 +208,7 @@ h1{font-size:34px}
 <form method="dialog"><button>Close</button></form>
 </dialog>
 <dialog id="trip" aria-labelledby="pl">
-<h2 id="pl">Plan a trip</h2>
+<h2 id="pl" tabindex="-1" autofocus>Plan a trip</h2>
 <div id="ways" role="group" aria-label="Ways to plan"><button value="trip">Trip</button><button value="errands">Errands</button><button value="meet">Meet up</button><button value="reach">Reach</button><button value="last">Way home</button></div>
 <form id="ask">
 <p data-way="errands">List your stops in any order. You get the easiest order with every trip planned. You can also paste a list.</p>
