@@ -145,6 +145,17 @@ summary::-webkit-details-marker{display:none}
 .stop strong{font-weight:600;overflow-wrap:anywhere}
 .leg{padding:8px 0;border-block:1px solid #111a451c}
 .show{margin-top:12px}
+#weights{margin-top:14px;border-block:1px solid #111a4533}
+#weights summary{display:flex;justify-content:space-between;align-items:center;font-weight:600;min-height:48px}
+#weights summary::after{content:"";width:8px;height:8px;margin:-4px 6px 0;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
+#weights[open] summary::after{transform:rotate(225deg);margin-top:4px}
+#weights p{font-size:15px;margin:0 0 6px}
+#weights h3{font-size:17px;margin:16px 0 0}
+#dials label{display:grid;grid-template-columns:1fr auto;gap:0 12px;margin:10px 0 0;font-size:15px;font-weight:400}
+#dials output{font-weight:600;font-variant-numeric:tabular-nums}
+#dials input{grid-column:1/-1;width:100%;min-height:32px;margin:0;padding:0;border:0;background:none;accent-color:var(--ink)}
+#reset{margin:14px 0}
+.legs .sums{margin:0 0 10px;color:#4a5078}
 .steps{display:flex;gap:8px;padding:12px 0;border-top:1px solid #111a4533}
 .steps:empty{display:none}
 @media(max-width:359px){h1{font-size:22px}#layers button{padding-left:10px;padding-right:0}#layers b{font-size:14px}#layers span{font-size:12px}}
@@ -201,6 +212,7 @@ h1{font-size:34px}
 <button id="surprise" type="button" class="main second" data-way="reach">Surprise me with a day out</button>
 <button id="last" type="button" class="main" data-way="last">Find my last way home</button>
 </form>
+<details id="weights" data-way="trip errands meet reach last"><summary>What counts as effort</summary><p>One point is a minute of walking in dry weather. Move a slider and the trips are sorted again. Saved on this device.</p><div id="dials"></div><button id="reset" type="button" class="soft" hidden>Back to the standard weights</button></details>
 <p id="tripnote" role="status"></p>
 <div data-way="trip"><div id="order" class="time pair" hidden><label>Sort by<select id="sort"><option value="effort">Least effort</option><option value="time">Fastest</option></select></label><label>Effort level<select id="level"><option value="2">Any</option><option value="1">Up to medium</option><option value="0">Low only</option></select></label></div><div id="trips" class="cards"></div></div>
 <div id="errandlist" class="cards" data-way="errands"></div><div id="meetlist" class="cards" data-way="meet"></div><div id="dayout" class="cards" data-way="reach"></div><div id="lastlist" class="cards" data-way="last"></div>
@@ -221,7 +233,8 @@ h1{font-size:34px}
 <dt>Trains</dt><dd>Estimated from the timetable and live delays, so a train can be a little ahead of or behind its dot. Data: <a href="https://ovapi.nl/">OVapi</a> and NDOV, track lines based on <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</dd>
 <dt>Bus and tram</dt><dd>Positions that the vehicles report about once a minute, also for metros and ferries. Data: OVapi and NDOV.</dd>
 <dt>Disruptions</dt><dd>Red track has no trains in the coming two hours, dashed red has at least a third fewer. Both are worked out from cancelled and shortened trains, so the cause is not shown. A red ring marks a late train that is about to break a connection, judged by the timetable; trains sometimes wait for each other. Bus and tram notices are in Dutch, as the companies write them. Data: OVapi and NDOV.</dd>
-<dt>Trips</dt><dd>Worked out by <a href="https://transitous.org/">Transitous</a>, a free planner run by volunteers, from <a href="https://transitous.org/sources/">open timetables and live delays</a> and OpenStreetMap. Effort counts minutes of walking, six for each change, half a minute for each minute of waiting and three more for a change to a train in under four minutes. Stairs and lifts are not known. Up to 18 is low, up to 36 is medium. Trains with a poor track record move down the list once five days are known; every train is recorded since 25 December 2026. A backup is another way from the same stop or one close by that arrives within an hour of the first plan. Your places go to Transitous, and names are looked up there and at PDOK.</dd>
+<dt>Trips</dt><dd>Worked out by <a href="https://transitous.org/">Transitous</a>, a free planner run by volunteers, from <a href="https://transitous.org/sources/">open timetables and live delays</a> and OpenStreetMap. Effort counts one point for a minute of walking, six for each change, half a point for a minute of waiting and three for a change to a train in under four minutes. You can change every weight under What counts as effort. Rush hour is 6:30 to 9:00 and 16:00 to 18:30 on working days, a guess at crowding. The forecast for the place and time of each walk changes that: a minute counts as 0.8 under a clear sky, 1.8 in light rain, 2.5 in rain or snow and 3.5 in heavy rain or thunder, with more for strong wind, frost and heat. Waiting for a bus, tram or ferry changes with it, stations count as sheltered. Stairs and lifts are not known. Up to 18 is low, up to 36 is medium. Trains with a poor track record move down the list once five days are known; every train is recorded since 25 December 2026. A backup is another way from the same stop or one close by that arrives within an hour of the first plan. Your places go to Transitous, and names are looked up there and at PDOK.</dd>
+<dt>Weather</dt><dd>Forecasts by <a href="https://open-meteo.com/">Open-Meteo</a>, for the coming six hours by the quarter of an hour, or by <a href="https://api.met.no/">MET Norway</a> when that does not answer. Used under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; the weights are our own. They get positions rounded to about ten kilometers.</dd>
 <dt>Errands and meeting</dt><dd>The order of errands and the choice of stations are worked out with estimated travel times. The trips shown are then planned for real. Opening hours are not checked.</dd>
 <dt>Sun</dt><dd>Worked out from the date, the time and the direction of the track. Clouds, tunnels and trees are not known.</dd>
 <dt>Map</dt><dd><a href="https://www.pdok.nl/">Kadaster, CBS and PDOK</a>, CC BY 4.0, drawn with <a href="https://maplibre.org/">MapLibre</a>.</dd>
