@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {localAlerts, localTrouble, parseAlerts, parseRoutes, parseTrains, parseTrouble, parseVehicles, serviceTime, stopNames, trainNotices} from '../src/live/parse.js';
+import {domino, localAlerts, localTrouble, parseAlerts, parseRoutes, parseTrains, parseTrouble, parseVehicles, serviceTime, stopNames, trainNotices} from '../src/live/parse.js';
 import {network, position} from '../public/live/track.js';
 
 // a tiny Protocol Buffers writer, enough to make transit feeds
@@ -72,4 +72,11 @@ test('notices: in force now, trains in English, buses with their stops', () => {
   const names = stopNames('stop_id,stop_code,stop_name\ns1,,"Delft, Markt"\ns9,,X\n', ['s1', 's2']); assert.deepEqual(names, {s1: 'Delft, Markt', s2: ''});
   const l = localTrouble(localAlerts(a), feed(T, gone('r2', T + 60), gone('r1', T + 60)), {r1: ['IC1', 2, 'NS', ''], r2: ['14', 0, 'GVB', 'Lijn 14']}, names);
   assert.deepEqual(l.notices, [['RET', 'Halte vervalt', T - 9, [], ['Delft, Markt'], 1]]); assert.deepEqual(l.cancelled, [['14', 0, 'GVB', 'Lijn 14', [T + 60]]]);
+});
+
+test('domino: a late train breaks only connections that were planned and are lost', () => {
+  const halt = (code, at, late) => bytes(2, [...bytes(2, [...num(1, late), ...num(2, T + at)]), ...bytes(3, [...num(1, late), ...num(2, T + at)]), ...bytes(1003, str(4, code))]), r = {r1: ['IC1', 2, 'NS', ''], r2: ['S2', 2, 'NS', '']};
+  const go = (n, route, ...stops) => train(n, route, ...stops), late = go('1', 'r1', halt('a', -600, 300), halt('b', 600, 300), halt('c', 1200, 300));
+  const d = domino(feed(T, late, go('2', 'r2', halt('b', 600, 0), halt('x', 900, 0)), go('3', 'r2', halt('b', 2400, 0), halt('x', 2700, 0)), go('4', 'r2', halt('b', 610, 0), halt('a', 900, 0)), go('5', 'r2', halt('b', 1000, 0), halt('y', 1300, 0)), go('6', 'r2', halt('b', 610, 0), halt('c', 1300, 0))), r);
+  assert.deepEqual(d, {1: ['IC1', 'NS', 'c', 300, [['b', 'S2', 'NS', 'x', T + 600, T + 2400]]]});
 });

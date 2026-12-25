@@ -85,15 +85,37 @@ dialog small{display:block;font-size:14px;line-height:1.4;margin:14px 0}
 #trip input,#trip select{font:inherit;font-size:16px;min-height:48px;padding:0 12px;border:1.5px solid #111a4566;border-radius:10px;background:none;color:var(--ink);width:100%}
 #trip .time{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 #trip select{flex:1 1 120px;width:auto}
-#trip #order label{flex:1 1 105px;margin:0;font-size:15px}
-#trip #order select{width:100%;margin-top:4px}
+#trip .pair label{flex:1 1 105px;margin:0;font-size:15px}
+#trip .pair select{width:100%;margin-top:4px}
 #at{order:3;flex:1 1 100%}
 #swap{border-radius:10px}
-#plan{width:100%;text-align:center;background:var(--mango);color:var(--ink);min-height:48px;border-radius:10px}
-#plan:disabled{opacity:.6}
+#trip .main{margin-top:4px;width:100%;text-align:center;background:var(--mango);color:var(--ink);min-height:48px;border-radius:10px}
+#trip .main:disabled{opacity:.6}
 #tripnote{scroll-margin-top:12px;min-height:1.4em;margin:10px 0 6px;font-size:15px}
 .options button small{margin:1px 0 0;font-weight:400}
-#trips h3{font-size:17px;margin:16px 0 4px}
+.cards h3{font-size:17px;margin:16px 0 4px}
+#trip [hidden]{display:none}
+#trip form>p{font-size:15px;margin:8px 0 0}
+#trip label>select{width:100%;margin-top:6px}
+.entry label{margin-bottom:0!important}
+#ways{display:flex;gap:6px;overflow-x:auto;margin:10px -22px 0;padding:3px 22px;scrollbar-width:none}
+#ways button{flex:none;padding:0 15px;background:#111a4517;color:var(--ink)}
+#ways button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+#trip .main.second{background:#111a4517;margin-top:8px}
+#trip .entry{display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:end}
+.entry label{grid-column:1/-1}
+.entry label span{display:block;margin-bottom:6px}
+#trip .entry:has(select) label,#trip .entry:has(.drop:not([hidden])) label{grid-column:1}
+#trip .entry:has(select){grid-template-columns:1fr 92px}
+#trip .entry:has(select):has(.drop:not([hidden])){grid-template-columns:1fr 92px 40px}
+#trip .entry .drop{background:none;color:var(--ink);padding:0;width:40px;min-height:48px;text-align:center;font-size:22px}
+#trip .entry select{width:92px;padding:0 6px}
+.entry .options{grid-column:1/-1}
+#morestop,#moreperson{margin-top:10px}
+.title{grid-column:1/-1;font-weight:600;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.stay{font-size:15px;color:#4a5078;margin:0;padding:10px 0;border-top:1px solid #111a4533}
+.legs .sun,.legs .past{color:#4a5078}
+.spot{margin-bottom:22px}
 .trip{border-top:1px solid #111a4533}
 summary{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 0;cursor:pointer;list-style:none;font-variant-numeric:tabular-nums}
 summary::-webkit-details-marker{display:none}
@@ -101,10 +123,10 @@ summary::-webkit-details-marker{display:none}
 .length,.extra{text-align:right;font-size:15px}
 .extra{grid-column:1/-1;text-align:left}
 .lines{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
-#trips b{display:inline-block;padding:1px 8px;border-radius:5px;font-weight:600;font-size:15px;line-height:1.5;background:var(--ink);color:var(--cream)}
-#trips b.train{background:var(--mango);color:var(--ink)}
-#trips b.tram,#trips b.metro{background:#ff9ec0;color:var(--ink)}
-#trips b.walk{background:#111a4517;color:var(--ink)}
+.cards b{display:inline-block;padding:1px 8px;border-radius:5px;font-weight:600;font-size:15px;line-height:1.5;background:var(--ink);color:var(--cream)}
+.cards b.train{background:var(--mango);color:var(--ink)}
+.cards b.tram,.cards b.metro{background:#ff9ec0;color:var(--ink)}
+.cards b.walk{background:#111a4517;color:var(--ink)}
 .gone .times{text-decoration:line-through}
 .extra strong{font-weight:600;padding:1px 7px;border-radius:5px;margin-right:3px}
 .e0{background:#bfe3b4}
@@ -112,7 +134,7 @@ summary::-webkit-details-marker{display:none}
 .e2{background:#ffb9a8}
 .safe{color:#1c5f2c}
 .times small{margin:2px 0 0;font-size:14px;font-weight:400}
-#trips .wait{margin:10px 0;font-size:15px;color:#4a5078}
+.cards .wait{margin:10px 0;font-size:15px;color:#4a5078}
 .legs .spare{margin-top:8px;color:#4a5078}
 .gone .extra,.stop em,.track.new{color:#b3141f;font-weight:600;font-style:normal}
 .legs{padding:2px 0 16px;font-size:15px;line-height:1.4}
@@ -144,7 +166,7 @@ h1{font-size:34px}
 </header>
 <section id="dock" aria-label="Layers">
 <div id="info" aria-live="polite" hidden><h2></h2><div></div><button aria-label="Close">&times;</button></div>
-<div id="bar"><button id="go" aria-haspopup="dialog"><b>Plan a trip</b><span>From address to address</span></button><button id="clear" aria-label="Remove the trip from the map" hidden>&times;</button></div>
+<div id="bar"><button id="go" aria-haspopup="dialog"><b>Plan a trip</b><span>Or errands, a meeting point, a day out</span></button><button id="clear" aria-label="Remove the trip from the map" hidden>&times;</button></div>
 <div id="layers"></div>
 </section>
 <dialog id="place" aria-labelledby="pt">
@@ -159,18 +181,30 @@ h1{font-size:34px}
 </dialog>
 <dialog id="trip" aria-labelledby="pl">
 <h2 id="pl">Plan a trip</h2>
+<div id="ways" role="group" aria-label="Ways to plan"><button value="trip">Trip</button><button value="errands">Errands</button><button value="meet">Meet up</button><button value="reach">Reach</button><button value="last">Way home</button></div>
 <form id="ask">
-<div class="ends">
-<label for="from">From</label><input id="from" type="search" autocomplete="off" enterkeyhint="next" placeholder="Address, postcode or station"><ul id="froms" class="options"></ul>
-<label for="to">To</label><input id="to" type="search" autocomplete="off" enterkeyhint="search" placeholder="Address, postcode or station"><ul id="tos" class="options"></ul>
-</div>
-<div class="time"><select id="when" aria-label="When"><option value="now">Leave now</option><option value="leave">Leave at</option><option value="arrive">Arrive by</option></select><input id="at" type="datetime-local" aria-label="Date and time" hidden><button id="swap" type="button" class="soft">Swap</button></div>
-<button id="plan">Find trips</button>
+<p data-way="errands">List your stops in any order. You get the easiest order with every trip planned. You can also paste a list.</p>
+<p data-way="meet">Finds the station that is fairest for everyone, counting effort and time.</p>
+<p data-way="reach">See everywhere you can get to, or get a surprise day out.</p>
+<p data-way="last">Finds the last trip tonight that is still easy and has a backup.</p>
+<div data-way="trip errands reach last"><label for="from">From</label><input id="from" type="search" autocomplete="off" enterkeyhint="next" placeholder="Address, place or station"><ul id="froms" class="options"></ul></div>
+<div data-way="trip"><label for="to">To</label><input id="to" type="search" autocomplete="off" enterkeyhint="search" placeholder="Address, place or station"><ul id="tos" class="options"></ul></div>
+<div data-way="errands"><div id="stops"></div><button id="morestop" type="button" class="soft">Add a stop</button><label>Finish<select id="finish"><option value="start">Back at the start</option><option value="last">At the last stop</option></select></label></div>
+<div data-way="meet"><div id="people"></div><button id="moreperson" type="button" class="soft">Add a person</button></div>
+<div data-way="last"><label for="door">Home</label><input id="door" type="search" autocomplete="off" enterkeyhint="search" placeholder="Address or postcode"><ul id="doors" class="options"></ul><label>Effort<select id="homeease"><option value="0">Low only</option><option value="1" selected>Up to medium</option><option value="2">Any</option></select></label></div>
+<div class="time pair" data-way="reach"><label>Within<select id="within"><option value="20">20 min</option><option value="30">30 min</option><option value="45" selected>45 min</option><option value="60">1 hour</option><option value="90">1.5 hours</option></select></label><label>Changes<select id="ease"><option value="0">None</option><option value="1" selected>At most 1</option><option value="2">Up to 3</option></select></label></div>
+<div class="time" data-way="trip errands meet reach"><select id="when" aria-label="When"><option value="now">Leave now</option><option value="leave">Leave at</option><option value="arrive">Arrive by</option></select><input id="at" type="datetime-local" aria-label="Date and time" hidden><button id="swap" type="button" class="soft" data-way="trip">Swap</button></div>
+<button id="plan" class="main" data-way="trip">Find trips</button>
+<button id="errands" type="button" class="main" data-way="errands">Find the best order</button>
+<button id="meet" type="button" class="main" data-way="meet">Find the fairest station</button>
+<button id="reach" type="button" class="main" data-way="reach">Colour the map</button>
+<button id="surprise" type="button" class="main second" data-way="reach">Surprise me with a day out</button>
+<button id="last" type="button" class="main" data-way="last">Find my last way home</button>
 </form>
-<div id="order" class="time" hidden><label>Sort by<select id="sort"><option value="effort">Least effort</option><option value="time">Fastest</option></select></label><label>Effort level<select id="level"><option value="2">Any</option><option value="1">Up to medium</option><option value="0">Low only</option></select></label></div>
 <p id="tripnote" role="status"></p>
-<div id="trips"></div>
-<small>Trips by <a href="https://transitous.org/sources/">Transitous</a>, with streets from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Both places are sent to Transitous to work out the trip. Check your operator's app before you travel.</small>
+<div data-way="trip"><div id="order" class="time pair" hidden><label>Sort by<select id="sort"><option value="effort">Least effort</option><option value="time">Fastest</option></select></label><label>Effort level<select id="level"><option value="2">Any</option><option value="1">Up to medium</option><option value="0">Low only</option></select></label></div><div id="trips" class="cards"></div></div>
+<div id="errandlist" class="cards" data-way="errands"></div><div id="meetlist" class="cards" data-way="meet"></div><div id="dayout" class="cards" data-way="reach"></div><div id="lastlist" class="cards" data-way="last"></div>
+<small>Trips by <a href="https://transitous.org/sources/">Transitous</a>, with streets from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. The places you enter are sent to Transitous to work out the trip. Check your operator's app before you travel.</small>
 <form method="dialog"><button class="soft">Close</button></form>
 </dialog>
 <dialog id="trouble" aria-labelledby="tt">
@@ -186,8 +220,10 @@ h1{font-size:34px}
 <dl>
 <dt>Trains</dt><dd>Estimated from the timetable and live delays, so a train can be a little ahead of or behind its dot. Data: <a href="https://ovapi.nl/">OVapi</a> and NDOV, track lines based on <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</dd>
 <dt>Bus and tram</dt><dd>Positions that the vehicles report about once a minute, also for metros and ferries. Data: OVapi and NDOV.</dd>
-<dt>Disruptions</dt><dd>Red track has no trains in the coming two hours, dashed red has at least a third fewer. Both are worked out from cancelled and shortened trains, so the cause is not shown. Bus and tram notices are in Dutch, as the companies write them. Data: OVapi and NDOV.</dd>
-<dt>Trips</dt><dd>Worked out by <a href="https://transitous.org/">Transitous</a>, a free planner run by volunteers, from <a href="https://transitous.org/sources/">open timetables and live delays</a> and OpenStreetMap. Effort counts minutes of walking, six for each change, half a minute for each minute of waiting and three more for a change to a train in under four minutes. Stairs and lifts are not known. Up to 18 is low, up to 36 is medium. A backup is another way from the same stop or one close by that arrives within an hour of the first plan. Your two places go to Transitous, and addresses are looked up at PDOK.</dd>
+<dt>Disruptions</dt><dd>Red track has no trains in the coming two hours, dashed red has at least a third fewer. Both are worked out from cancelled and shortened trains, so the cause is not shown. A red ring marks a late train that is about to break a connection, judged by the timetable; trains sometimes wait for each other. Bus and tram notices are in Dutch, as the companies write them. Data: OVapi and NDOV.</dd>
+<dt>Trips</dt><dd>Worked out by <a href="https://transitous.org/">Transitous</a>, a free planner run by volunteers, from <a href="https://transitous.org/sources/">open timetables and live delays</a> and OpenStreetMap. Effort counts minutes of walking, six for each change, half a minute for each minute of waiting and three more for a change to a train in under four minutes. Stairs and lifts are not known. Up to 18 is low, up to 36 is medium. Trains with a poor track record move down the list once five days are known; every train is recorded since 25 December 2026. A backup is another way from the same stop or one close by that arrives within an hour of the first plan. Your places go to Transitous, and names are looked up there and at PDOK.</dd>
+<dt>Errands and meeting</dt><dd>The order of errands and the choice of stations are worked out with estimated travel times. The trips shown are then planned for real. Opening hours are not checked.</dd>
+<dt>Sun</dt><dd>Worked out from the date, the time and the direction of the track. Clouds, tunnels and trees are not known.</dd>
 <dt>Map</dt><dd><a href="https://www.pdok.nl/">Kadaster, CBS and PDOK</a>, CC BY 4.0, drawn with <a href="https://maplibre.org/">MapLibre</a>.</dd>
 <dt>Code and contact</dt><dd>The code is open source. Questions are welcome at <a href="https://github.com/coolmango12345/live-netherlands">coolmango12345/live-netherlands</a>.</dd>
 </dl>

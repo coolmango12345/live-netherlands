@@ -16,7 +16,7 @@ export const effort = trip => {
 // Easiest first, or fastest first. Ten minutes later counts as one minute of walking; for the fastest, a change has to save more than five minutes.
 export const order = (trips, by, arrive) => {
   const first = Math.min(...trips.map(t => t.end)), last = Math.max(...trips.map(t => t.start)), lost = t => (arrive ? last - t.start : t.end - first) / MIN;
-  const cost = t => by === 'time' ? lost(t) + 5 * t.changes + t.effort.points / 100 : t.effort.points + lost(t) / 10;
+  const cost = t => (t.risk ?? 0) + (by === 'time' ? lost(t) + 5 * t.changes + t.effort.points / 100 : t.effort.points + lost(t) / 10);
   return trips.toSorted((a, b) => a.gone - b.gone || cost(a) - cost(b));
 };
 export const near = (trips, arrive) => { const go = trips.filter(t => !t.gone), first = Math.min(...go.map(t => t.end)), last = Math.max(...go.map(t => t.start)); return go.filter(t => (arrive ? last - t.start : t.end - first) <= 90 * MIN); };      // a backup is no reason to travel hours later

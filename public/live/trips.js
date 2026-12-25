@@ -20,7 +20,7 @@ export const readTrip = i => {
   const all = i.legs.map(l => {
     const kind = kindOf(l.mode), from = end(l.from, l.startTime, l.scheduledStartTime), to = end(l.to, l.endTime, l.scheduledEndTime);
     const notes = (l.alerts ?? []).filter(a => a.headerText && (!a.impactPeriod?.length || a.impactPeriod.some(p => (!p.start || secs(p.start) <= to.at) && (!p.end || secs(p.end) >= from.at)))).map(a => a.descriptionText || a.headerText);
-    return {kind, id: l.tripId ?? '', calls: (l.intermediateStops ?? []).filter(s => s.departure && !s.cancelled && s.pickupType !== 'NOT_ALLOWED').map(s => end(s, s.departure)), line: kind === 'walk' ? '' : lineOf(l), by: l.agencyName ?? '', to, from, toward: l.headsign ?? '', stops: (l.intermediateStops?.length ?? 0) + 1, meters: l.distance ?? 0,
+    return {kind, id: l.tripId ?? '', number: kind === 'train' ? l.tripShortName ?? '' : '', calls: (l.intermediateStops ?? []).filter(s => s.departure && !s.cancelled && s.pickupType !== 'NOT_ALLOWED').map(s => end(s, s.departure)), line: kind === 'walk' ? '' : lineOf(l), by: l.agencyName ?? '', to, from, toward: l.headsign ?? '', stops: (l.intermediateStops?.length ?? 0) + 1, meters: l.distance ?? 0,
       gone: !!(l.cancelled || l.from.cancelled || l.to.cancelled), live: !!l.realTime, notes: [...new Set(notes)], path: l.legGeometry?.points ? shape(l.legGeometry.points, l.legGeometry.precision ?? 6) : []};
   });
   const rides = all.filter(l => l.kind !== 'walk');
@@ -48,3 +48,10 @@ export const plan = async ({from, to, time, arrive, page}) => {
   return {trips: [...read(j), ...easy ? read(easy) : []], walk: j.direct?.length ? readTrip(j.direct[0]) : null, earlier: j.previousPageCursor, later: j.nextPageCursor, far};
 };
 export const onward = async (stop, to) => read(await ask(stop, to, {numItineraries: 3, time: new Date((stop.at + 60) * 1000).toISOString()}));      // from a stop, after a ride that did not go
+
+// Everywhere within some minutes: [{name, lon, lat, min, rides}], one entry a stop. The answer is large, so ask for no more time than needed.
+export const reach = async (from, minutes, {time, rides} = {}) => {
+  const q = new URLSearchParams({one: `${from.lat},${from.lon}`, maxTravelTime: minutes, transitModes: MODES, ...time && {time}, ...rides && {maxTransfers: rides - 1}});
+  const r = await fetch(`${API.replace('v6/plan', 'v1/one-to-all')}?${q}`, {signal: AbortSignal.timeout(30000)}); if (!r.ok) throw new Error(r.status);
+  return (await r.json()).all.map(({place, duration, k}) => ({name: place.name, lon: place.lon, lat: place.lat, min: duration, rides: k}));
+};

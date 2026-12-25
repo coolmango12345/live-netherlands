@@ -34,12 +34,13 @@ const label = (id, size, min, places) => color('annotaties', 'symbol', {'text-co
 const map = new LiveMap({
   container: 'map', attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, minZoom: 5.2, maxZoom: 16, maxBounds: [[-1, 48.6], [11.6, 55.6]], fadeDuration: 0,
   bounds: [[3.3, 50.72], [7.25, 53.6]], fitBoundsOptions: {padding: padding()},
-  style: {version: 8, sources: {land: {type: 'geojson', data: '/live/land.json'}, trouble: {type: 'geojson', data: NONE}, trip: {type: 'geojson', data: NONE}, nl: {type: 'vector', tiles: [TILES], minzoom: 7, maxzoom: 14, bounds: [2.5, 50.5, 7.6, 54]}}, layers: [
+  style: {version: 8, sources: {land: {type: 'geojson', data: '/live/land.json'}, trouble: {type: 'geojson', data: NONE}, trip: {type: 'geojson', data: NONE}, reach: {type: 'geojson', data: NONE}, nl: {type: 'vector', tiles: [TILES], minzoom: 7, maxzoom: 14, bounds: [2.5, 50.5, 7.6, 54]}}, layers: [
     {id: 'sea', type: 'background', paint: {'background-color': '#18235a'}},
     {id: 'land', type: 'fill', source: 'land', paint: {'fill-color': '#26357a', 'fill-antialias': false}},
     color('nederland', 'fill', {'fill-color': '#26357a'}, {minzoom: 8.5}),
     color('terreinvlak', 'fill', {'fill-color': '#31428e'}, {id: 'town', filter: kind('bebouwd gebied')}),
     color('terreinvlak', 'fill', {'fill-color': '#2a3b80'}, {id: 'wood', filter: kind('bos')}),
+    {id: 'reach', type: 'circle', source: 'reach', layout: {'circle-sort-key': ['get', 'left']}, paint: {'circle-color': ['interpolate', ['linear'], ['get', 'left'], -1, '#2b7d92', -.66, '#3f9fa3', -.33, '#74c6a8', 0, '#d3f3b4'], 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 5, ['max', 1.5, ['*', ['get', 'size'], .000664]], 9, ['max', 3.5, ['*', ['get', 'size'], .0106]], 16, ['*', ['get', 'size'], 1.36]]}},
     color('waterdeelvlak', 'fill', {'fill-color': '#18235a'}, {filter: ['!', kind('droogvallend')]}),
     color('waterdeelvlak', 'fill', {'fill-color': '#1f2c69'}, {id: 'mud', filter: kind('droogvallend')}),
     {id: 'province', type: 'line', source: 'land', maxzoom: 9.5, paint: {'line-color': '#4356a6', 'line-width': 1}},
@@ -124,6 +125,7 @@ const list = () => {
       ...block('Where trains are missing', areas, 'No stretch is missing many trains right now.'),
       ...block('Cancelled', d.cancelled.toSorted((a, b) => nsFirst(a, b) || b[3].length - a[3].length).map(([line, by, name, at]) => row(`${lineName(line, by)}, ${route(name)}`, `Departures ${and(at.map(clock))}`)), 'No cancelled trains right now.'),
       ...block('Running part of the way', d.short.toSorted((a, b) => nsFirst(a, b) || b[4] - a[4]).map(([line, by, ends, missing, n]) => row(`${lineName(line, by)}, only ${ends.map(net.name).join(' - ')}`, `${trainsOf(n)} not serving ${and(missing.map(net.name))}`))),
+      ...block('Connections about to break', Object.entries(d.domino ?? {}).map(([n, [line, who, end, late]]) => [n, line, who, end, late, broken(n)]).filter(x => x[5].length).sort((a, b) => b[5].length - a[5].length).slice(0, 20).map(([n, line, who, end, late, b]) => { const r = row(`${lineName(line, who)} to ${net.name(end)}, ${Math.round(late / 60)} min late`, 'Likely to miss:'); for (const m of b) r.append(el('span', missed(m))); return r; })),
       ...block('Works and notices', d.notices.map(([title, text, to]) => row(title, `${text}${to && to < now() + 4e7 ? ` Until ${new Date(to * 1000).toLocaleDateString('en-GB', {day: 'numeric', month: 'long', timeZone: 'Europe/Amsterdam'})}.` : ''}`))));
   } else {
     const q = $('find').value.trim().toLowerCase(), has = (...t) => t.flat().join(' ').toLowerCase().includes(q);
@@ -148,7 +150,7 @@ const show = k => {
 // ---------- drawing ----------
 const mx = lon => lon / 360 + .5, my = lat => .5 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI);
 const cv = $('over'), g = cv.getContext('2d'); let home = null; try { const p = JSON.parse(localStorage.getItem('live-place')); if (Number.isFinite(p?.lon) && Number.isFinite(p.lat)) home = p; } catch {}
-let W = 0, H = 0, view = null, dirty = true, hits = [], picked = null, trip = null;
+let W = 0, H = 0, view = null, dirty = true, hits = [], picked = null, trip = null, reaching = false;      // reaching: the reach map is on, and buses would hide it
 const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); dirty = true; };
 addEventListener('resize', size); size();
 const along = (b, t) => { const k = Math.min(1, (t - b.start) / 45); return [b.fx + (b.x - b.fx) * k, b.fy + (b.y - b.fy) * k]; };
@@ -159,7 +161,7 @@ const draw = () => {
   const c = map.getCenter(), z = map.getZoom(), S = 512 * 2 ** z, cx = mx(c.lng), cy = my(c.lat), left = cx - W / 2 / S, top = cy - H / 2 / S;
   const px = x => (x - left) * S, py = y => (y - top) * S, inside = (x, y, m = 16) => x > -m && y > -m && x < W + m && y < H + m, t = now();
   g.clearRect(0, 0, W, H); hits = []; g.textAlign = 'center'; g.textBaseline = 'middle';
-  if (LAYERS.transit.on) {
+  if (LAYERS.transit.on && !reaching) {
     const r = Math.max(1, Math.min(6, 1 + (z - 7) * .75)), names = z > 13;
     for (const b of buses.values()) {
       const p = along(b, t), x = px(p[0]), y = py(p[1]); if (!inside(x, y)) continue;
@@ -175,6 +177,7 @@ const draw = () => {
       const p = position(q.legs, t - q.t); if (!p) continue; const x = px(mx(p[0])), y = py(my(p[1])); if (!inside(x, y, 30)) continue; hits.push([x, y, 'trains', q]);
       const dx = Math.cos(p[2]) * l / 2, dy = -Math.sin(p[2]) * l / 2; g.lineCap = 'round';
       g.strokeStyle = INK; g.lineWidth = w + 2; g.beginPath(); g.moveTo(x - dx, y - dy); g.lineTo(x + dx, y + dy); g.stroke(); g.strokeStyle = q.late >= 300 ? '#ff7a45' : MANGO; g.lineWidth = w; g.stroke();
+      if (data.trouble?.domino?.[q.number]) { g.strokeStyle = RED; g.lineWidth = 2; g.beginPath(); g.arc(x, y, l * .8 + 3, 0, 7); g.stroke(); }
       if (z > 10) words(q.line, x, y - w - 9, 13, MANGO);
     }
   }
@@ -204,12 +207,16 @@ const tell = (title, ...lines) => { $('info').hidden = false; $('info').querySel
 const close = () => { picked = null; $('info').hidden = true; dirty = true; };
 $('info').querySelector('button').onclick = close;
 const spot = (lon, lat) => (px, py) => [px(mx(lon)), py(my(lat))];
+// What a late train is about to break, from the disruptions feed.
+const broken = n => (data.trouble?.domino?.[n]?.[4] ?? []).filter(b => b[4] > now() - 300);
+const missed = ([at, line, who, end, leaves, next]) => `${net.name(at)}: ${lineName(line, who)} to ${net.name(end)} at ${clock(leaves)}${next ? `, next one ${clock(next)}` : ''}`;
+const misses = n => { const b = broken(n); return b.length ? [`Likely to miss ${b.length === 1 ? 'a connection' : `${b.length} connections`}:`, ...b.slice(0, 4).map(missed), b.length > 4 && `And ${b.length - 4} more, listed under Disruptions.`] : []; };
 const TELL = {
   home() { picked = {k: 'home'}; tell(home.name, 'My place'); },
   trains(q) {
     const t = now() - q.t, stops = q.stops.filter(s => typeof s !== 'string'), next = stops.find(s => s[1] > t), leaving = stops.find(s => s[1] <= t && s[2] > t);
     picked = {k: 'trains', at: (px, py, n) => { const cur = trains.find(x => x.number === q.number) ?? q, p = position(cur.legs, n - cur.t); return [px(mx(p[0])), py(my(p[1]))]; }};
-    tell(`${q.line || 'Train'} to ${net.name(q.end)}`, leaving ? `At ${net.name(leaving[0])}, leaves ${clock(q.t + leaving[2])}${leaving[3] ? ', track ' + leaving[3] : ''}` : '', next && `Next stop ${net.name(next[0])} at ${clock(q.t + next[1])}${next[3] ? ', track ' + next[3] : ''}`, [lateness(q.late), by(q.by) && `${by(q.by)} train ${q.number}`].filter(Boolean).join('. ') + '.');
+    tell(`${q.line || 'Train'} to ${net.name(q.end)}`, leaving ? `At ${net.name(leaving[0])}, leaves ${clock(q.t + leaving[2])}${leaving[3] ? ', track ' + leaving[3] : ''}` : '', next && `Next stop ${net.name(next[0])} at ${clock(q.t + next[1])}${next[3] ? ', track ' + next[3] : ''}`, [lateness(q.late), by(q.by) && `${by(q.by)} train ${q.number}`].filter(Boolean).join('. ') + '.', ...misses(q.number));
   },
   transit(b) {
     picked = {k: 'transit', at: (px, py, n) => { const p = along(buses.get(b.id) ?? b, n); return [px(p[0]), py(p[1])]; }};
@@ -256,9 +263,16 @@ const drawTrip = t => {
   if (loaded) map.getSource('trip').setData(t ? {type: 'FeatureCollection', features: t.legs.filter(l => l.path.length > 1).map(l => line(l, l.path))} : NONE);
   if (!t) return;
   const all = t.legs.flatMap(l => [[l.from.lon, l.from.lat], ...l.path, [l.to.lon, l.to.lat]]), x = all.map(c => c[0]), y = all.map(c => c[1]), a = t.legs[0].from, b = t.legs.at(-1).to;
-  trip = [...t.rides.slice(1).map(l => [l.from.lon, l.from.lat, l.from.name]), [a.lon, a.lat, 'Start', 1], [b.lon, b.lat, 'End', 1]];
+  trip = t.marks ?? [...t.rides.slice(1).map(l => [l.from.lon, l.from.lat, l.from.name]), [a.lon, a.lat, 'Start', 1], [b.lon, b.lat, 'End', 1]];
   close(); const room = padding(); room.top = Math.max(room.top, 90) + 20; room.right += 34; room.left += innerWidth < 760 ? 34 : 0; room.bottom += 24;
   map.fitBounds([[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]], {padding: room, maxZoom: 15, animate: !still.matches});
 };
-planner({home: () => home, draw: drawTrip, stations: q => net ? net.find(q).map(([name, lon, lat]) => ({name, lon, lat, hint: 'Train station'})) : []});
+// Everywhere within reach, as circles you could still walk; lighter is sooner.
+const paintReach = (all, from, minutes) => {
+  if (!loaded) return; reaching = !!all; dirty = true; map.getSource('reach').setData(!all ? NONE : {type: 'FeatureCollection', features: [{...from, min: 0}, ...all].map(p => ({type: 'Feature', properties: {left: -p.min / minutes, size: Math.min(15, Math.max(3, minutes - p.min)) * 60}, geometry: {type: 'Point', coordinates: [p.lon, p.lat]}}))});
+  if (!all) return; const x = all.map(p => p.lon), y = all.map(p => p.lat); close(); trip = [[from.lon, from.lat, 'Start', 1]]; dirty = true;
+  if (all.length) map.fitBounds([[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]], {padding: padding(), maxZoom: 14, animate: !still.matches});
+};
+const places = q => net ? net.find(q).map(([name, lon, lat]) => ({name, lon, lat, hint: 'Train station'})) : []; places.all = () => net ? net.all() : [];
+planner({home: () => home, draw: drawTrip, paint: paintReach, stations: places});
 tick();

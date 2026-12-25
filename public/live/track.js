@@ -41,7 +41,8 @@ export const network = ({stations, track}) => {
     const w = plain(q); if (w.length < 2) return [];
     return Object.values(stations).filter(([n, lon, lat]) => lon > 3.3 && lon < 7.3 && lat > 50.7 && lat < 53.6 && (plain(n).startsWith(w) || plain(n).includes(' ' + w))).sort((a, b) => plain(b[0]).startsWith(w) - plain(a[0]).startsWith(w) || a[0].length - b[0].length).slice(0, 3);
   };
-  return {find, place, path, line: (a, b) => place(a) && place(b) ? between(a, b) : null, name: c => stations[c]?.[0] ?? c};
+  const all = () => Object.values(stations).filter(([, lon, lat]) => lon > 3.3 && lon < 7.3 && lat > 50.7 && lat < 53.6).map(([name, lon, lat]) => ({name, lon, lat}));
+  return {find, all, place, path, line: (a, b) => place(a) && place(b) ? between(a, b) : null, name: c => stations[c]?.[0] ?? c};
 };
 
 const ease = (p, secs) => {                        // speeds up after a station and brakes before the next, about 45 seconds each

@@ -54,7 +54,7 @@ export const parseVehicles = (buffer, routes) => {
   return {t, lines, vehicles: v};                   // vehicle: trip, lon, lat, index in lines, seconds late, seconds since it was seen
 };
 
-const trainTrips = (buffer, on) => entities(buffer, (b, p, e, now) => read(b, p, e, (f, x, y) => {     // on(trip, stops, now), with the stations that a train passes among its stops
+export const trainTrips = (buffer, on) => entities(buffer, (b, p, e, now) => read(b, p, e, (f, x, y) => {     // on(trip, stops, now), with the stations that a train passes among its stops
   if (f !== 3) return;
   let tr; const stops = [];
   read(b, x, y, (g, i, j) => {
@@ -176,4 +176,29 @@ export const stopNames = (csv, ids) => {
   const out = {}, want = new Set(ids), [head, ...lines] = csv.split('\n'), at = cells(head.trim()).indexOf('stop_name');
   for (const l of lines) { const id = l.slice(0, l.indexOf(',')); if (want.has(id)) out[id] = cells(l.trim())[at]; }
   for (const id of want) out[id] ??= ''; return out;
+};
+
+// Domino: the connections that a late train is about to break. {number: [line, operator, last station, seconds late, [[station, line, operator, last station, leaves, next one or 0]]]}
+export const domino = (buffer, routes) => {
+  const late = [], leaving = {};
+  const t = trainTrips(buffer, (tr, stops, now) => {
+    const [line, type, by] = routes[tr.route] ?? []; if (type !== 2 || tr.off) return; const real = stops.filter(s => s.a && !s.skip); if (real.length < 2 || real.at(-1).a < now) return;
+    const codes = real.map(s => s.c), me = {number: tr.number, line, by, codes, real};
+    real.forEach((s, i) => { if (i < real.length - 1 && s.d > now - 60 && s.d < now + 3 * HOUR) (leaving[s.c] ??= []).push({me, i, d: s.d, plan: s.d - s.late}); });
+    if (real[0].d < now + 600 && real.some(s => s.a > now && s.late >= 120)) late.push(me);
+  });
+  const out = {};
+  for (const l of late) {
+    const broken = [];
+    l.real.forEach((s, i) => {
+      if (!i || s.a < t || s.a > t + 1.5 * HOUR || s.late < 120) return; const ahead = new Set(l.codes.slice(i + 1)), here = leaving[s.c] ?? [];
+      for (const o of here) {
+        const spare = o.plan - (s.a - s.late), end = o.me.codes.at(-1), next = o.me.codes[o.i + 1]; if (o.me === l || spare < 120 || spare > 900 || o.d - s.a >= 60) continue;
+        if (ahead.has(end) || ahead.has(next) || l.codes.slice(0, i).includes(next) || broken.some(b => b[1] === o.me.line && b[3] === end)) continue;      // same way on, or back where it came from
+        const again = here.filter(x => x.me.line === o.me.line && x.me.codes.at(-1) === end && x.d >= s.a + 120).sort((a, b) => a.d - b.d)[0]; broken.push([s.c, o.me.line, o.me.by, end, o.d, again?.d ?? 0]);
+      }
+    });
+    if (broken.length) out[l.number] = [l.line, l.by, l.codes.at(-1), l.real.find(s => s.a > t).late, broken.slice(0, 12)];
+  }
+  return out;
 };
