@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bestOrder, total, guess, fairest} from '../public/live/errands.js';
+import {readFileSync} from 'node:fs';
+import {network} from '../public/live/track.js';
+import {bestOrder, total, guess, fairest, between} from '../public/live/errands.js';
 
 test('the best order equals trying every order', () => {
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -19,4 +21,8 @@ test('the fairest station is not next door to one person', () => {
   const st = (name, lon) => ({name, lon, lat: 52}), r = (lon, min, rides) => ({lon, lat: 52, min, rides}), S = [st('A', 5), st('M', 5.5), st('B', 6)];
   assert.deepEqual(fairest(S, [[r(5, 2, 0), r(5.5, 40, 1), r(6, 90, 3)], [r(6, 2, 0), r(5.5, 40, 1), r(5, 90, 3)]]).map(s => s.name)[0], 'M');
   assert.deepEqual(fairest(S, [[r(5, 2, 0)], [r(6, 2, 0)]]), []);
+});
+test('people at the ends of the country get the hubs in between, and every hub exists', () => {
+  const all = network(JSON.parse(readFileSync(new URL('../public/live/rail.json', import.meta.url)))).all();
+  assert.equal(between(all, [{lon: 5, lat: 52}], 99).length, 16); assert.ok(between(all, [{lon: 6.568, lat: 53.219}, {lon: 5.689, lat: 50.849}]).some(s => /Arnhem|Utrecht|Deventer/.test(s.name)));
 });

@@ -27,6 +27,10 @@ export const bestOrder = (costs, round) => {
 };
 export const total = (order, table, round) => [0, ...order, ...round ? [0] : []].reduce((s, b, i, l) => i ? s + table[l[i - 1]][b] : 0, 0);
 
+// For people too far apart to compare everything they reach: the big stations that lie best between them.
+const HUBS = ['Utrecht Centraal', 'Amersfoort Centraal', 'Zwolle', 'Arnhem Centraal', "'s-Hertogenbosch", 'Rotterdam Centraal', 'Amsterdam Centraal', 'Eindhoven Centraal', 'Deventer', 'Breda', 'Groningen', 'Leeuwarden', 'Roermond', 'Almere Centrum', 'Hengelo', 'Roosendaal'];
+export const between = (stations, people, most = 3) => stations.filter(s => HUBS.includes(s.name)).map(s => { const d = people.map(p => meters(p, s)); return {...s, burden: Math.max(...d) + .3 * d.reduce((a, b) => a + b, 0) / d.length}; }).sort((a, b) => a.burden - b.burden).slice(0, most);
+
 // Stations that everyone reaches, the smallest burden for the one who has it worst first. reached: a list a person.
 export const fairest = (stations, reached, most = 3) => {
   const list = stations.map(s => {

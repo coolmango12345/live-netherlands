@@ -4,7 +4,7 @@ import {order, near, LEVELS} from './effort.js';
 import {session} from './session.js';
 import {lone, why} from './cards.js';
 import {field} from './field.js';
-import {guess, costOf, bestOrder, total, fairest} from './errands.js';
+import {guess, costOf, bestOrder, total, fairest, between} from './errands.js';
 import {$, el, button, clock, min, long, count, and} from './ui.js';
 
 const FAIL = 'The trip planner is not answering. Try again in a moment.', later = (time, m) => new Date((time ? Date.parse(time) : Date.now()) + m * 60000).toISOString();
@@ -70,8 +70,8 @@ export const modes = ({home, stations, moment, sort, show, draw, paint, bar, fro
   job('meet', async mine => {
     const list = await people.settle(); if (!list) return; if (list.length < 2) return say('Enter at least two addresses.');
     const {time, arrive} = moment(), who = list.map(r => r.field.place), names = list.map(r => { const i = people.all.indexOf(r); return i ? `Person ${i + 1}` : 'You'; }), out = $('meetlist'); out.replaceChildren(); say('Looking at what everyone can reach');
-    let spots = []; for (const m of [75, 150]) { const got = await Promise.all(who.map(p => reach(p, m, {time: arrive ? later(time, -m) : time}))); if (!mine()) return; spots = fairest(stations.all(), got); if (spots.length) break; }
-    if (!spots.length) return say('There is no station that everyone reaches within two and a half hours.');
+    let spots = []; for (const m of [75, 110]) { const got = await Promise.all(who.map(p => reach(p, m, {time: arrive ? later(time, -m) : time}))); if (!mine()) return; spots = fairest(stations.all(), got); if (spots.length) break; }
+    if (!spots.length) spots = between(stations.all(), who);
     say('Planning the trips'); const by = sort();
     const plans = (await Promise.all(spots.map(async spot => { const each = await Promise.all(who.map(async p => { const s = session({from: p, to: spot, time, arrive}); await s.load(); const t = order(near(s.trips, arrive), by, arrive)[0]; return t && {s, t}; })); return each.every(Boolean) ? {spot, each} : null; }))).filter(Boolean); if (!mine()) return;
     if (!plans.length) return say('No trips found around this time. Try another time.');
