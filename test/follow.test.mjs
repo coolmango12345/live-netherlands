@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {update, rebuild, reroute, place, trouble, patience} from '../public/live/follow.js';
+import {update, rebuild, reroute, place, trouble, patience, underway} from '../public/live/follow.js';
 
 const M = 60, end = (name, m, late = 0) => ({name, place: name, lon: 5, lat: 52, at: m * M, late, track: '1', moved: false}), walk = (a, b, m, n) => ({kind: 'walk', from: end(a, m), to: end(b, n), path: [], meters: 300});
 const ride = (id, a, b, m, n) => ({kind: 'train', id, line: id, from: end(a, m), to: end(b, n), calls: [end('mid', (m + n) / 2)], path: [], gone: false});
@@ -27,3 +27,7 @@ test('another way keeps the ride you are on', () => {
   assert.deepEqual([n.rides.map(r => r.id), n.legs.length, n.legs[2].from.at, n.end, n.changes], [['one', 'three'], 4, 20 * M, 50 * M, 1]); assert.deepEqual(reroute(t, 0, way).rides.map(r => r.id), ['three']);
 });
 test('live times are asked more often near a change', () => assert.deepEqual([patience(trip(), 15 * M), patience(trip(), 8 * M), patience(trip(), -90 * M), patience(trip(), 41 * M)], [62, 150, 600, 600]));
+test('trips under way: the first ride has left, the last has not arrived, and no detours', () => {
+  const t = (a, b, changes = 0, more) => ({start: (a - 5) * M, end: b * M, changes, rides: [{from: {at: a * M}, to: {at: b * M}}], ...more}), all = [t(-30, -1), t(-28, 20), t(-8, 40), t(-6, 40, 2), t(-3, 35, 1), t(2, 50), t(-2, 60, 0, {gone: true}), t(-50, 10), t(-60, 5)];
+  assert.deepEqual(underway(all, 0).map(x => x.rides[0].from.at / M), [-3, -8, -28]);
+});

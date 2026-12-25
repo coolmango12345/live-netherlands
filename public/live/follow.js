@@ -42,3 +42,8 @@ export const trouble = (trip, t) => {
 };
 // How long live times stay good enough: a minute near a change, longer when nothing happens soon.
 export const patience = (trip, t) => { const next = trip.rides.flatMap(r => [r.from.at, r.to.at]).filter(x => x > t)[0]; return !next ? 600 : next - t < 420 ? 62 : next - t < 3600 ? 150 : 600; };
+// Trips someone could be on right now, the latest first. One with more changes that arrives no sooner than another from about the same time is left out.
+export const underway = (trips, t, most = 3) => {
+  const on = trips.filter(x => x.rides.length && !x.gone && x.rides[0].from.at <= t && x.rides.at(-1).to.at > t), left = x => x.rides[0].from.at;
+  return on.filter(x => !on.some(y => y.changes < x.changes && y.end <= x.end && Math.abs(left(y) - left(x)) <= 600)).sort((a, b) => left(b) - left(a) || a.end - b.end).slice(0, most);
+};

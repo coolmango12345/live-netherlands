@@ -36,13 +36,14 @@ export const planner = ({home, stations, draw, paint}) => {
   const choose = async () => { const s = now; if (!s?.trips.length || s.ask.on) return; const mine = ++choice; s.best = undefined; list(); let t = null; try { t = await s.choose(sort(), level()); } catch {} if (mine === choice && s === now) { s.best = t; list(t); } };
   const list = open => {
     if (now.ask.on) return listOn(open); const s = now, opened = new Set([...$('trips').querySelectorAll('details[open]')].map(d => d.dataset.key)); if (open) opened.add(same(open));
-    const all = s.sorted(sort()), fit = all.filter(t => t.effort.level <= level()), rows = fit.length ? fit : all, best = s.best && rows.find(t => t === s.best), rest = rows.filter(t => t !== best);
+    const all = s.sorted(sort()), fit = all.filter(t => t.effort.level <= level()), rows = fit.length ? fit : all, best = s.best && rows.find(t => t === s.best), rest = rows.filter(t => t !== best), left = s.under(Date.now() / 1000);
     const make = t => card(s, t, {open: opened.has(same(t)), show, fill: async () => { await s.seek(t); if (s === now) list(); }}), step = (label, page) => button('soft', label, () => go(page));
     $('trips').replaceChildren(...[
       rows.length && s.best === undefined && el('p', 'wait', 'Checking which trip has a backup for every ride'),
       best && el('h3', '', !best.rides.length ? 'Best choice' : s.cover(best).onTime ? 'Best choice, with a backup' : 'Best choice, but its backup arrives after your time'), best && make(best),
       rows.length && s.best === null && el('p', 'wait', 'None of the trips around this time has a backup for every ride. Open a trip to see which ride has none.'),
-      rest.length && best && el('h3', '', 'Other trips'), ...rest.map(make),
+      left.length && el('h3', '', 'Already left, are you on one of these?'), ...left.map(make),
+      rest.length && (best || left.length) && el('h3', '', best ? 'Other trips' : 'Trips to come'), ...rest.map(make),
       el('div', 'steps', '', s.earlier && step('Earlier', s.earlier), s.later && step('Later', s.later))].filter(Boolean));
     $('order').hidden = !rows.length;
     say(!rows.length ? 'No trips found around this time. Try another time, or an address closer to a stop.' : `${!fit.length ? `No trip around this time is ${level() ? 'low or medium' : 'low'} effort. These come closest. ` : ''}${s.far ? 'There is no stop close by, so these trips start or end with a long walk. ' : ''}${rows.length && !rows.some(t => t.effort.known) ? 'The weather is not known for this time, so it is not counted. ' : ''}${load.bags ? 'Planned with slower walking and more time to change, for your bags. ' : ''}Times as of ${clock(s.at)}.`);
@@ -77,7 +78,7 @@ export const planner = ({home, stations, draw, paint}) => {
         $('from').blur(); $('to').blur(); say('Looking for trips'); s = session({from: ends.from.place, to: ends.to.place, ...moment()});
       }
       await s.load(page); if (s.ask.on && !page && s.earlier) await s.load(s.earlier); if (mine !== run) return;
-      if (!page) $('trips').replaceChildren(); now = s; list(); choose(); $('tripnote').scrollIntoView({block: 'start'});
+      if (!page) $('trips').replaceChildren(); now = s; if (page) s.left = null; list(); choose(); if (!page && !s.ask.time && !s.ask.on) s.look().then(() => { if (s === now && s.left?.length) list(); }, () => {}); $('tripnote').scrollIntoView({block: 'start'});
     } catch { if (mine === run) say('The trip planner is not answering. Try again in a moment.'); }
     finally { if (mine === run) $('plan').disabled = false; }
   };

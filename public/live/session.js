@@ -1,6 +1,7 @@
 // One question to the trip planner: its trips, their effort, and the backups found so far.
 import {plan, onward} from './trips.js';
 import {effort, outside, order, near, same, backups} from './effort.js';
+import {underway} from './follow.js';
 import {learn} from './habits.js';
 import {forecast, weather} from './weather.js';
 
@@ -13,7 +14,13 @@ export const session = ask => {                    // ask: {from, to, time, arri
       me.trips = [...found.values()]; pool.push(...me.trips.filter(t => t.rides.length)); Object.assign(me, {earlier: r.earlier, later: r.later, far: r.far, at: Date.now() / 1000, best: undefined});
       return me;
     },
-    weigh: () => { for (const t of me.trips) t.effort = effort(t, weather); },      // after the weights have changed
+    // Trips that left before the first ones found, for someone who is already on one: the latest first.
+    async look() {
+      if (!me.earlier) return; const r = await plan({...ask, page: me.earlier, light: true}); await Promise.all([learn(r.trips), forecast(r.trips.flatMap(outside))]);
+      for (const t of r.trips) t.effort = effort(t, weather); pool.push(...r.trips); me.left = r.trips;
+    },
+    under: t => { const known = new Set(me.trips.map(same)); return underway((me.left ?? []).filter(x => !known.has(same(x)) && known.add(same(x))), t); },
+    weigh: () => { for (const t of [...me.trips, ...me.left ?? []]) t.effort = effort(t, weather); },      // after the weights have changed
     cover: t => backups(t, pool, limit),
     state: r => state.get(key(r)),
     unchecked: t => { const c = me.cover(t); return t.rides.some((r, i) => !c.all[i] && !tried.has(key(r))); },
