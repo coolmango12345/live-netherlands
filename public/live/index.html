@@ -80,11 +80,13 @@ dialog small{display:block;font-size:14px;line-height:1.4;margin:14px 0}
 #go b{display:block;font-weight:600;font-size:17px;color:var(--mango)}
 #go span{display:block;font-size:14px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #clear{width:48px;text-align:center;font-size:24px}
-#clear[hidden],#at[hidden]{display:none}
+#clear[hidden],#at[hidden],#order[hidden]{display:none}
 #trip label{display:block;font-weight:600;margin:10px 0 6px}
 #trip input,#trip select{font:inherit;font-size:16px;min-height:48px;padding:0 12px;border:1.5px solid #111a4566;border-radius:10px;background:none;color:var(--ink);width:100%}
 #trip .time{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 #trip select{flex:1 1 120px;width:auto}
+#trip #order label{flex:1 1 105px;margin:0;font-size:15px}
+#trip #order select{width:100%;margin-top:4px}
 #at{order:3;flex:1 1 100%}
 #swap{border-radius:10px}
 #plan{width:100%;text-align:center;background:var(--mango);color:var(--ink);min-height:48px;border-radius:10px}
@@ -104,6 +106,14 @@ summary::-webkit-details-marker{display:none}
 #trips b.tram,#trips b.metro{background:#ff9ec0;color:var(--ink)}
 #trips b.walk{background:#111a4517;color:var(--ink)}
 .gone .times{text-decoration:line-through}
+.extra strong{font-weight:600;padding:1px 7px;border-radius:5px;margin-right:3px}
+.e0{background:#bfe3b4}
+.e1{background:#ffd98a}
+.e2{background:#ffb9a8}
+.safe{color:#1c5f2c}
+.times small{margin:2px 0 0;font-size:14px;font-weight:400}
+#trips .wait{margin:10px 0;font-size:15px;color:#4a5078}
+.legs .spare{margin-top:8px;color:#4a5078}
 .gone .extra,.stop em,.track.new{color:#b3141f;font-weight:600;font-style:normal}
 .legs{padding:2px 0 16px;font-size:15px;line-height:1.4}
 .legs p{margin:4px 0 4px 74px}
@@ -157,6 +167,7 @@ h1{font-size:34px}
 <div class="time"><select id="when" aria-label="When"><option value="now">Leave now</option><option value="leave">Leave at</option><option value="arrive">Arrive by</option></select><input id="at" type="datetime-local" aria-label="Date and time" hidden><button id="swap" type="button" class="soft">Swap</button></div>
 <button id="plan">Find trips</button>
 </form>
+<div id="order" class="time" hidden><label>Sort by<select id="sort"><option value="effort">Least effort</option><option value="time">Fastest</option></select></label><label>Effort level<select id="level"><option value="2">Any</option><option value="1">Up to medium</option><option value="0">Low only</option></select></label></div>
 <p id="tripnote" role="status"></p>
 <div id="trips"></div>
 <small>Trips by <a href="https://transitous.org/sources/">Transitous</a>, with streets from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Both places are sent to Transitous to work out the trip. Check your operator's app before you travel.</small>
@@ -176,7 +187,7 @@ h1{font-size:34px}
 <dt>Trains</dt><dd>Estimated from the timetable and live delays, so a train can be a little ahead of or behind its dot. Data: <a href="https://ovapi.nl/">OVapi</a> and NDOV, track lines based on <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</dd>
 <dt>Bus and tram</dt><dd>Positions that the vehicles report about once a minute, also for metros and ferries. Data: OVapi and NDOV.</dd>
 <dt>Disruptions</dt><dd>Red track has no trains in the coming two hours, dashed red has at least a third fewer. Both are worked out from cancelled and shortened trains, so the cause is not shown. Bus and tram notices are in Dutch, as the companies write them. Data: OVapi and NDOV.</dd>
-<dt>Trips</dt><dd>Worked out by <a href="https://transitous.org/">Transitous</a>, a free planner run by volunteers, from <a href="https://transitous.org/sources/">open timetables and live delays</a> and OpenStreetMap. Your two places go to Transitous, and addresses are looked up at PDOK.</dd>
+<dt>Trips</dt><dd>Worked out by <a href="https://transitous.org/">Transitous</a>, a free planner run by volunteers, from <a href="https://transitous.org/sources/">open timetables and live delays</a> and OpenStreetMap. Effort counts minutes of walking, six for each change, half a minute for each minute of waiting and three more for a change to a train in under four minutes. Stairs and lifts are not known. Up to 18 is low, up to 36 is medium. A backup is another way from the same stop or one close by that arrives within an hour of the first plan. Your two places go to Transitous, and addresses are looked up at PDOK.</dd>
 <dt>Map</dt><dd><a href="https://www.pdok.nl/">Kadaster, CBS and PDOK</a>, CC BY 4.0, drawn with <a href="https://maplibre.org/">MapLibre</a>.</dd>
 <dt>Code and contact</dt><dd>The code is open source. Questions are welcome at <a href="https://github.com/coolmango12345/live-netherlands">coolmango12345/live-netherlands</a>.</dd>
 </dl>

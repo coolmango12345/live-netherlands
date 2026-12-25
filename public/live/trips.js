@@ -14,13 +14,13 @@ export const lineOf = l => {                        // NS calls its series IC20 
   if (kind === 'train') return line.replace(/^ICD\d*$/, 'Intercity direct').replace(/^IC\d+$/, 'Intercity').replace(/^S\d+$/, 'Sprinter') || 'Train';
   return `${kind[0].toUpperCase()}${kind.slice(1)} ${line}`.trim();
 };
-const end = (p, time, plan) => ({name: p.name, lon: p.lon, lat: p.lat, at: secs(time), late: Math.round((secs(time) - secs(plan ?? time)) / 60), track: p.track ?? '', moved: !!p.track && !!p.scheduledTrack && p.track !== p.scheduledTrack});
+const end = (p, time, plan) => ({name: p.name, lon: p.lon, lat: p.lat, at: secs(time), late: Math.round((secs(time) - secs(plan ?? time)) / 60), track: p.track ?? '', place: p.parentId ?? p.stopId ?? '', moved: !!p.track && !!p.scheduledTrack && p.track !== p.scheduledTrack});
 
 export const readTrip = i => {
   const all = i.legs.map(l => {
     const kind = kindOf(l.mode), from = end(l.from, l.startTime, l.scheduledStartTime), to = end(l.to, l.endTime, l.scheduledEndTime);
     const notes = (l.alerts ?? []).filter(a => a.headerText && (!a.impactPeriod?.length || a.impactPeriod.some(p => (!p.start || secs(p.start) <= to.at) && (!p.end || secs(p.end) >= from.at)))).map(a => a.descriptionText || a.headerText);
-    return {kind, line: kind === 'walk' ? '' : lineOf(l), by: l.agencyName ?? '', to, from, toward: l.headsign ?? '', stops: (l.intermediateStops?.length ?? 0) + 1, meters: l.distance ?? 0,
+    return {kind, id: l.tripId ?? '', calls: (l.intermediateStops ?? []).filter(s => s.departure && !s.cancelled && s.pickupType !== 'NOT_ALLOWED').map(s => end(s, s.departure)), line: kind === 'walk' ? '' : lineOf(l), by: l.agencyName ?? '', to, from, toward: l.headsign ?? '', stops: (l.intermediateStops?.length ?? 0) + 1, meters: l.distance ?? 0,
       gone: !!(l.cancelled || l.from.cancelled || l.to.cancelled), live: !!l.realTime, notes: [...new Set(notes)], path: l.legGeometry?.points ? shape(l.legGeometry.points, l.legGeometry.precision ?? 6) : []};
   });
   const rides = all.filter(l => l.kind !== 'walk');
@@ -34,13 +34,17 @@ export const dutchTime = text => {                  // "2026-12-25T12:30" on a D
 };
 export const dutchText = t => new Date(t).toLocaleString('sv-SE', {timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}).replace(' ', 'T');
 
-export const plan = async ({from, to, time, arrive, page}) => {
-  const get = async more => {
-    const q = new URLSearchParams({fromPlace: `${from.lat},${from.lon}`, toPlace: `${to.lat},${to.lon}`, transitModes: MODES, numItineraries: 5, ...more});
-    if (time) q.set('time', time); if (arrive) q.set('arriveBy', 'true'); if (page) q.set('pageCursor', page);
-    const r = await fetch(`${API}?${q}`, {signal: AbortSignal.timeout(25000)}); if (!r.ok) throw new Error(r.status); return r.json();
-  };
-  let far = false, j = await get({});
-  if (!j.itineraries.length && !j.direct?.length && !page) { far = true; j = await get({maxPreTransitTime: 3600, maxPostTransitTime: 3600, searchWindow: 7200}); }      // far from any stop: allow an hour's walk
-  return {trips: j.itineraries.map(readTrip).filter(t => t.rides.length).sort((a, b) => a.start - b.start), walk: j.direct?.length ? readTrip(j.direct[0]) : null, earlier: j.previousPageCursor, later: j.nextPageCursor, far};
+const ask = async (from, to, more) => {
+  const q = new URLSearchParams({fromPlace: `${from.lat},${from.lon}`, toPlace: `${to.lat},${to.lon}`, transitModes: MODES, ...more});
+  const r = await fetch(`${API}?${q}`, {signal: AbortSignal.timeout(25000)}); if (!r.ok) throw new Error(r.status); return r.json();
 };
+const read = j => j.itineraries.map(readTrip).filter(t => t.rides.length);
+
+export const plan = async ({from, to, time, arrive, page}) => {
+  const when = {...time && {time}, ...arrive && {arriveBy: true}, ...page && {pageCursor: page}};
+  const [all, easy] = await Promise.all([ask(from, to, {numItineraries: 8, ...when}), ask(from, to, {numItineraries: 6, maxPreTransitTime: 360, maxPostTransitTime: 360, ...when}).catch(() => null)]);      // the second allows at most six minutes of walking at each end
+  let j = all, far = false;
+  if (!j.itineraries.length && !j.direct?.length && !page) { far = true; j = await ask(from, to, {numItineraries: 5, maxPreTransitTime: 3600, maxPostTransitTime: 3600, searchWindow: 7200, ...when}); }      // far from any stop: allow an hour's walk
+  return {trips: [...read(j), ...easy ? read(easy) : []], walk: j.direct?.length ? readTrip(j.direct[0]) : null, earlier: j.previousPageCursor, later: j.nextPageCursor, far};
+};
+export const onward = async (stop, to) => read(await ask(stop, to, {numItineraries: 3, time: new Date((stop.at + 60) * 1000).toISOString()}));      // from a stop, after a ride that did not go
