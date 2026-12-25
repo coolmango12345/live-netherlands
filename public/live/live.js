@@ -259,6 +259,7 @@ $('show').onclick = goHome; $('forget').onclick = () => { setHome(null); $('q').
 
 // ---------- trips ----------
 const drawTrip = t => {
+  if (!loaded) { map.once('load', () => drawTrip(t)); return; }
   trip = null; dirty = true; const line = (l, coordinates) => ({type: 'Feature', properties: {kind: l.kind === 'walk' ? 'walk' : 'ride'}, geometry: {type: 'LineString', coordinates}});
   if (loaded) map.getSource('trip').setData(t ? {type: 'FeatureCollection', features: t.legs.filter(l => l.path.length > 1).map(l => line(l, l.path))} : NONE);
   if (!t) return;

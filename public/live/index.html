@@ -147,7 +147,19 @@ summary::-webkit-details-marker{display:none}
 .stop{display:grid;grid-template-columns:62px 1fr auto;gap:0 12px;font-variant-numeric:tabular-nums}
 .stop strong{font-weight:600;overflow-wrap:anywhere}
 .leg{padding:8px 0;border-block:1px solid #111a451c}
-.show{margin-top:12px}
+.show{margin:12px 8px 0 0}
+#trip .show:not(.join),.join~.show{background:#111a4517;color:var(--ink)}
+#ride p{font-size:16px;line-height:1.4}
+#rdone{display:block;width:100%;height:8px;margin:0 0 10px;accent-color:var(--ink)}
+#ride .acts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+#ride .acts [hidden]{display:none}
+#ride .alert{margin:0;padding:10px 12px;border-radius:10px;background:#ffb9a8;font-weight:600}
+#rways:not(:empty){margin-bottom:16px}
+#ride form{margin-top:8px}
+.riding #bar{background:var(--mango);border-radius:12px;margin:0 0 6px}
+.riding.alarm #bar{background:#ffb9a8}
+.riding #go b,.riding #go span,.riding #clear{color:var(--ink)}
+.riding #go span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #trip .tick{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 8px;font-weight:500}
 #trip .tick input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--ink)}
 #weights{margin:14px 0;border-block:1px solid #111a4533}
@@ -208,7 +220,7 @@ h1{font-size:34px}
 <div data-way="meet"><div id="people"></div><button id="moreperson" type="button" class="soft">Add a person</button></div>
 <div data-way="last"><label for="door">Home</label><input id="door" type="search" autocomplete="off" enterkeyhint="search" placeholder="Address or postcode"><ul id="doors" class="options"></ul><label>Effort<select id="homeease"><option value="0">Low only</option><option value="1" selected>Up to medium</option><option value="2">Any</option></select></label></div>
 <div class="time pair" data-way="reach"><label>Within<select id="within"><option value="20">20 min</option><option value="30">30 min</option><option value="45" selected>45 min</option><option value="60">1 hour</option><option value="90">1.5 hours</option></select></label><label>Changes<select id="ease"><option value="0">None</option><option value="1" selected>At most 1</option><option value="2">Up to 3</option></select></label></div>
-<div class="time" data-way="trip errands meet reach"><select id="when" aria-label="When"><option value="now">Leave now</option><option value="leave">Leave at</option><option value="arrive">Arrive by</option></select><input id="at" type="datetime-local" aria-label="Date and time" hidden><button id="swap" type="button" class="soft" data-way="trip">Swap</button></div>
+<div class="time" data-way="trip errands meet reach"><select id="when" aria-label="When"><option value="now">Leave now</option><option value="leave">Leave at</option><option value="arrive">Arrive by</option><option value="on">I'm already on my way</option></select><input id="at" type="datetime-local" aria-label="Date and time" hidden><button id="swap" type="button" class="soft" data-way="trip">Swap</button></div>
 <label class="tick" data-way="trip errands meet reach last"><input id="bags" type="checkbox"><span>I have heavy bags</span></label>
 <button id="plan" class="main" data-way="trip">Find trips</button>
 <button id="errands" type="button" class="main" data-way="errands">Find the best order</button>
@@ -221,6 +233,18 @@ h1{font-size:34px}
 <div data-way="trip"><div id="order" class="time pair" hidden><label>Sort by<select id="sort"><option value="effort">Least effort</option><option value="time">Fastest</option></select></label><label>Effort level<select id="level"><option value="2">Any</option><option value="1">Up to medium</option><option value="0">Low only</option></select></label></div><div id="trips" class="cards"></div></div>
 <div id="errandlist" class="cards" data-way="errands"></div><div id="meetlist" class="cards" data-way="meet"></div><div id="dayout" class="cards" data-way="reach"></div><div id="lastlist" class="cards" data-way="last"></div>
 <small>Trips by <a href="https://transitous.org/sources/">Transitous</a>, with streets from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. The places you enter are sent to Transitous to work out the trip. Check your operator's app before you travel.</small>
+<form method="dialog"><button class="soft">Close</button></form>
+</dialog>
+<dialog id="ride" aria-labelledby="rt">
+<h2 id="rt">Your trip</h2>
+<p id="rnext"></p>
+<progress id="rdone" max="1" value="0" aria-label="How far you are"></progress>
+<p id="rend"></p>
+<div id="rways" class="cards" role="status"></div>
+<div class="acts"><button id="rmap" type="button">Show on map</button><button id="missed" type="button" class="soft">I missed it</button><button id="stop" type="button" class="soft">Stop following</button></div>
+<div id="rsteps" class="cards"></div>
+<small id="rnote"></small>
+<button id="other" type="button" class="soft">Plan another trip</button>
 <form method="dialog"><button class="soft">Close</button></form>
 </dialog>
 <dialog id="trouble" aria-labelledby="tt">
@@ -238,6 +262,7 @@ h1{font-size:34px}
 <dt>Bus and tram</dt><dd>Positions that the vehicles report about once a minute, also for metros and ferries. Data: OVapi and NDOV.</dd>
 <dt>Disruptions</dt><dd>Red track has no trains in the coming two hours, dashed red has at least a third fewer. Both are worked out from cancelled and shortened trains, so the cause is not shown. A red ring marks a late train that is about to break a connection, judged by the timetable; trains sometimes wait for each other. Bus and tram notices are in Dutch, as the companies write them. Data: OVapi and NDOV.</dd>
 <dt>Trips</dt><dd>Worked out by <a href="https://transitous.org/">Transitous</a>, a free planner run by volunteers, from <a href="https://transitous.org/sources/">open timetables and live delays</a> and OpenStreetMap. Effort counts one point for a minute of walking, and one and a half after ten minutes in one go. The first change costs 5, the second 8 and each one after that 12. A minute of waiting costs half a point in a station and one at a stop. A change to a train costs 4 more in under four minutes and 8 more in under two. Twenty minutes in a vehicle is one point. A train ride in rush hour costs 3, a working day from 6:30 to 9:00 or 16:00 to 18:30, as a guess at crowding. Walking in the dark costs 0.3 more a minute, and leaving before 7:00 or arriving after 23:00 costs 4. With heavy bags, trips are planned with walks that take a third longer and with more time to change, and walks and changes count one and a half times. The forecast for the place and time of each walk changes it too: a minute counts as 0.8 under a clear sky, 1.8 in light rain, 2.5 in rain or snow and 3.5 in heavy rain or thunder, with more for strong wind, frost and heat. Stairs and lifts are not known. Up to 20 is low, up to 40 is medium. Trains with a poor track record move down the list once five days are known; every train is recorded since 25 December 2026. A backup is another way from the same stop or one close by that arrives within an hour of the first plan. Your places go to Transitous, and names are looked up there and at PDOK.</dd>
+<dt>On your way</dt><dd>Tap "I'm on this trip" and the bar on the map says what to do next. While the page is open, the times of your ride come from Transitous every one to ten minutes, more often near a change. A web page cannot warn you while it is closed. The trip is saved only on this device and is removed ten minutes after you arrive.</dd>
 <dt>Weather</dt><dd>Forecasts by <a href="https://open-meteo.com/">Open-Meteo</a>, for the coming six hours by the quarter of an hour, or by <a href="https://api.met.no/">MET Norway</a> when that does not answer. Used under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; the weights are our own. They get positions rounded to about ten kilometers.</dd>
 <dt>Errands and meeting</dt><dd>The order of errands and the choice of stations are worked out with estimated travel times. The trips shown are then planned for real. Opening hours are not checked.</dd>
 <dt>Sun</dt><dd>Worked out from the date, the time and the direction of the track. The list shows the longest ride, an opened trip shows every ride. When the forecast is overcast it says so. Tunnels and trees are not known.</dd>

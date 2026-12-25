@@ -53,6 +53,11 @@ export const plan = async ({from, to, time, arrive, page, light}) => {
 };
 export const onward = async (stop, to) => read(await ask(stop, to, {numItineraries: 3, time: new Date((stop.at + 60) * 1000).toISOString()}));      // from a stop, after a ride that did not go
 
+// One vehicle today, stop by stop, with its live times: {stops, gone, live}
+export const watch = async id => {
+  const legs = (await get(`${API.replace('v6/plan', 'v6/trip')}?${new URLSearchParams({tripId: id})}`)).legs, when = (p, k) => { const now = p[k], was = p[`scheduled${k[0].toUpperCase()}${k.slice(1)}`] ?? now; return now ? {at: secs(now), plan: secs(was)} : null; };
+  return {gone: legs.some(l => l.cancelled), live: legs.some(l => l.realTime), stops: legs.flatMap(l => [l.from, ...l.intermediateStops ?? [], l.to].map(p => ({name: p.name, lon: p.lon, lat: p.lat, place: p.parentId ?? p.stopId ?? '', track: p.track ?? '', moved: !!p.track && !!p.scheduledTrack && p.track !== p.scheduledTrack, gone: !!p.cancelled, comes: when(p, 'arrival'), leaves: when(p, 'departure')})))};
+};
 // Everywhere within some minutes: [{name, lon, lat, min, rides}], one entry a stop. The answer is large, so ask for no more time than needed.
 export const reach = async (from, minutes, {time, rides} = {}) => {
   const q = new URLSearchParams({one: `${from.lat},${from.lon}`, maxTravelTime: minutes, transitModes: MODES, ...pace(), ...time && {time}, ...rides && {maxTransfers: rides - 1}});
