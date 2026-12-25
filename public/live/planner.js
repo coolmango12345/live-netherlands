@@ -40,7 +40,7 @@ export const planner = ({home, stations, draw, paint}) => {
       rest.length && best && el('h3', '', 'Other trips'), ...rest.map(make),
       el('div', 'steps', '', s.earlier && step('Earlier', s.earlier), s.later && step('Later', s.later))].filter(Boolean));
     $('order').hidden = !rows.length;
-    say(!rows.length ? 'No trips found around this time. Try another time, or an address closer to a stop.' : `${!fit.length ? `No trip around this time is ${level() ? 'low or medium' : 'low'} effort. These come closest. ` : ''}${s.far ? 'There is no stop close by, so these trips start or end with a long walk. ' : ''}${rows.length && !rows.some(t => t.effort.known) ? 'The weather is not known for this time, so it is not counted. ' : ''}Times as of ${clock(s.at)}.`);
+    say(!rows.length ? 'No trips found around this time. Try another time, or an address closer to a stop.' : `${!fit.length ? `No trip around this time is ${level() ? 'low or medium' : 'low'} effort. These come closest. ` : ''}${s.far ? 'There is no stop close by, so these trips start or end with a long walk. ' : ''}${rows.length && !rows.some(t => t.effort.known) ? 'The weather is not known for this time, so it is not counted. ' : ''}${load.bags ? 'Planned with slower walking and more time to change, for your bags. ' : ''}Times as of ${clock(s.at)}.`);
   };
   for (const id of ['sort', 'level']) {
     const v = store(id); if ([...$(id).options].some(o => o.value === v)) $(id).value = v;
@@ -51,7 +51,7 @@ export const planner = ({home, stations, draw, paint}) => {
   const dials = [], show1 = d => { const v = weights[d.key]; d.input.value = v; const t = !v && d.key !== 'low' && d.key !== 'medium' ? 'off' : d.unit === '%' ? `${v}%` : `${v}${d.unit ? ` ${d.unit}` : ''}`; d.out.textContent = t; d.input.setAttribute('aria-valuetext', t); };
   const used = () => { store('effort', JSON.stringify(Object.fromEntries(Object.entries(weights).filter(([k, v]) => v !== START[k])))); $('reset').hidden = Object.keys(START).every(k => weights[k] === START[k]); };
   const resort = again => { if (now) { now.weigh(); choose(); } if (['errandlist', 'meetlist', 'dayout', 'lastlist'].some(id => !$(id).hidden && $(id).children.length)) say(again); }, reweigh = () => { used(); resort('Search again to use the new weights.'); };
-  $('bags').checked = false; $('bags').onchange = () => { load.bags = $('bags').checked; resort(load.bags ? 'Search again to count your bags.' : 'Search again without bags.'); };
+  $('bags').checked = false; $('bags').onchange = () => { load.bags = $('bags').checked; if (now && !$('trips').closest('[hidden]')) return go(); now = null; $('trips').replaceChildren(); $('order').hidden = true; say(''); resort(load.bags ? 'Search again to count your bags.' : 'Search again without bags.'); };
   for (const [title, items] of GROUPS) $('dials').append(el('h3', '', title), ...items.map(([key, name, unit, , most, step]) => {
     const input = el('input'), out = el('output'), d = {key, unit, input, out}; Object.assign(input, {type: 'range', min: 0, max: most, step}); dials.push(d); show1(d);
     input.oninput = () => { weights[key] = +input.value; show1(d); }; input.onchange = reweigh; return el('label', '', '', el('span', '', name), out, input);

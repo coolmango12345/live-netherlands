@@ -14,5 +14,6 @@ export const START = Object.fromEntries(all.map(([k, , , v]) => [k, v])), weight
 export const setWeights = (own = {}) => { for (const [k, , , v, most] of all) { const n = own?.[k]; weights[k] = typeof n === 'number' && n >= 0 && n <= most ? n : v; } };
 
 export const load = {bags: false};                  // ticked for the trips being planned now, never kept
+export const slower = () => load.bags ? 4 / 3 : 1;  // walking takes a third longer with them, 0.9 instead of 1.2 meters a second
 export const heavier = (w = weights) => load.bags ? 1 + w.bags / 100 : 1;
 export const changing = (n, w = weights) => (n > 0 ? w.change1 : 0) + (n > 1 ? w.change2 : 0) + w.change3 * Math.max(0, n - 2);

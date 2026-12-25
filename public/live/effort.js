@@ -1,6 +1,6 @@
 // How tiring a trip is, and what to do when one of its rides is cancelled. Nothing here touches the page.
 // Effort is counted in minutes of walking in ordinary weather. The weights are in weights.js.
-import {weights, heavier, changing} from './weights.js';
+import {weights, heavier, slower, changing} from './weights.js';
 import {sun} from './sun.js';
 const MIN = 60;
 export const LEVELS = ['Low effort', 'Medium effort', 'High effort'], LATE = 60 * MIN;
@@ -47,7 +47,7 @@ export const near = (trips, arrive) => { const go = trips.filter(t => !t.gone), 
 export const same = t => t.rides.map(r => `${r.id}@${r.from.name}`).join('|') || 'walk';
 
 const meters = (a, b) => Math.hypot((a.lon - b.lon) * 68500, (a.lat - b.lat) * 111200);
-const reach = (a, b) => { if (a.place && a.place === b.place) return 2 * MIN; const m = meters(a, b); return m < 350 ? 2 * MIN + m : null; };      // seconds to get from one stop to another nearby, at one meter a second
+const reach = (a, b) => { if (a.place && a.place === b.place) return 2 * MIN * slower(); const m = meters(a, b); return m < 350 ? (2 * MIN + m) * slower() : null; };      // seconds to get from one stop to another nearby, at one meter a second
 
 // The way that arrives first when this ride does not go. You are at its stop at departure time, and can join any other known trip there or close by.
 export const backup = (trip, ride, pool) => {

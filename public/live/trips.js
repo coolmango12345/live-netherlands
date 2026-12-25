@@ -1,5 +1,6 @@
 // Reads trips from Transitous (https://transitous.org), the open planner. Nothing here touches the page.
 import {ask as get} from './ask.js';
+import {load, slower} from './weights.js';
 const API = 'https://api.transitous.org/api/v6/plan', MODES = 'RAIL,SUBWAY,TRAM,BUS,FERRY', ZONE = 'Europe/Amsterdam';
 const secs = t => Date.parse(t) / 1000;
 
@@ -35,15 +36,17 @@ export const dutchTime = text => {                  // "2026-12-25T12:30" on a D
 };
 export const dutchText = t => new Date(t).toLocaleString('sv-SE', {timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}).replace(' ', 'T');
 
+// With heavy bags: a slower pace, real walking times between stops instead of the shortest allowed, and more time to change on the spot.
+const pace = () => load.bags ? {pedestrianSpeed: .9, useRoutedTransfers: true, transferTimeFactor: 1.5} : {};
 const ask = async (from, to, more) => {
-  const q = new URLSearchParams({fromPlace: `${from.lat},${from.lon}`, toPlace: `${to.lat},${to.lon}`, transitModes: MODES, ...more});
+  const q = new URLSearchParams({fromPlace: `${from.lat},${from.lon}`, toPlace: `${to.lat},${to.lon}`, transitModes: MODES, ...pace(), ...more});
   return get(`${API}?${q}`);
 };
 const read = j => j.itineraries.map(readTrip).filter(t => t.rides.length);
 
 export const plan = async ({from, to, time, arrive, page, light}) => {
   const when = {...time && {time}, ...arrive && {arriveBy: true}, ...page && {pageCursor: page}};
-  const [all, easy] = await Promise.all([ask(from, to, {numItineraries: 8, ...when}), light ? null : ask(from, to, {numItineraries: 6, maxPreTransitTime: 360, maxPostTransitTime: 360, ...when}).catch(() => null)]);      // the second allows at most six minutes of walking at each end; a light question leaves it out
+  const [all, easy] = await Promise.all([ask(from, to, {numItineraries: 8, ...when}), light ? null : ask(from, to, {numItineraries: 6, maxPreTransitTime: 360 * slower(), maxPostTransitTime: 360 * slower(), ...when}).catch(() => null)]);      // the second allows at most six minutes of walking at each end, eight with bags; a light question leaves it out
   let j = all, far = false;
   if (!j.itineraries.length && !j.direct?.length && !page) { far = true; j = await ask(from, to, {numItineraries: 5, maxPreTransitTime: 3600, maxPostTransitTime: 3600, searchWindow: 7200, ...when}); }      // far from any stop: allow an hour's walk
   return {trips: [...read(j), ...easy ? read(easy) : []], walk: j.direct?.length ? readTrip(j.direct[0]) : null, earlier: j.previousPageCursor, later: j.nextPageCursor, far};
@@ -52,6 +55,6 @@ export const onward = async (stop, to) => read(await ask(stop, to, {numItinerari
 
 // Everywhere within some minutes: [{name, lon, lat, min, rides}], one entry a stop. The answer is large, so ask for no more time than needed.
 export const reach = async (from, minutes, {time, rides} = {}) => {
-  const q = new URLSearchParams({one: `${from.lat},${from.lon}`, maxTravelTime: minutes, transitModes: MODES, ...time && {time}, ...rides && {maxTransfers: rides - 1}});
+  const q = new URLSearchParams({one: `${from.lat},${from.lon}`, maxTravelTime: minutes, transitModes: MODES, ...pace(), ...time && {time}, ...rides && {maxTransfers: rides - 1}});
   return (await get(`${API.replace('v6/plan', 'v1/one-to-all')}?${q}`, 30000)).all.map(({place, duration, k}) => ({name: place.name, lon: place.lon, lat: place.lat, min: duration, rides: k}));
 };

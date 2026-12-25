@@ -1,15 +1,15 @@
 // Works out the best order for a list of stops, and the fairest place to meet. Nothing here touches the page.
-import {heavier, changing} from './weights.js';
+import {heavier, slower, changing} from './weights.js';
 const PACE = 75, DETOUR = 1.3, NEAR = 1200;        // walking meters a minute, how much longer streets are than a straight line, and how far a stop may be from the door
 export const meters = (a, b) => Math.hypot((a.lon - b.lon) * 111320 * Math.cos((a.lat + b.lat) * Math.PI / 360), (a.lat - b.lat) * 111200);
 const effortOf = (walk, rides, heavy) => (walk * heavy + changing(rides - 1)) * heavier();
 
 // From one place, with everything it can reach, to another: {min, effort}. An estimate that ignores waiting; the real trip is planned afterwards.
 export const guess = (from, to, reached, heavy = 1) => {
-  const apart = meters(from, to), foot = apart * DETOUR / PACE; let best = {min: foot, effort: effortOf(foot, 0, heavy), walk: true};
+  const apart = meters(from, to), foot = apart * DETOUR / PACE * slower(); let best = {min: foot, effort: effortOf(foot, 0, heavy), walk: true};
   for (const s of reached) {
     if (Math.abs(s.lat - to.lat) > .012) continue; const m = meters(s, to); if (m > NEAR) continue;
-    const walk = m * DETOUR / PACE, o = {min: s.min + walk, effort: effortOf(5 + walk, s.rides, heavy)}; if (o.effort + o.min / 4 < best.effort + best.min / 4) best = o;
+    const walk = m * DETOUR / PACE * slower(), o = {min: s.min + walk, effort: effortOf(5 + walk, s.rides, heavy)}; if (o.effort + o.min / 4 < best.effort + best.min / 4) best = o;
   }
   return best.walk && foot > 45 ? {min: 60 + apart / 600, effort: 40, lost: true} : best;      // nothing known goes there in time
 };
