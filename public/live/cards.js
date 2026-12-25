@@ -2,17 +2,13 @@
 import {el, button, clock, day, min, long, far, count} from './ui.js';
 import {LEVELS, same} from './effort.js';
 import {cloudy} from './weather.js';
-import {weights} from './weights.js';
 import {seat} from './sun.js';
 import {habit} from './habits.js';
 
 const time = (p, cls) => el('span', cls, clock(p.at), p.late > 0 && el('em', '', ` +${p.late}`), p.late < 0 && el('em', '', ` ${p.late}`));
 const track = t => `${/^\d/.test(t) ? 'track' : 'stop'} ${t}`, cap = t => t[0].toUpperCase() + t.slice(1);
 const stop = (p, name) => el('div', 'stop', '', time(p, 'clock'), el('strong', '', name ?? p.name), p.track && el('span', p.moved ? 'track new' : 'track', cap(track(p.track))));
-const air = l => { const m = Math.round((l.to.at - l.from.at) / 60), n = Math.round(m * (l.sky?.factor ?? 1)); return l.sky?.words && n !== m ? `, ${l.sky.words}. Counts as ${n} min of walking` : ''; };      // what the weather does to a walk
-export const sums = ({points, parts, walk, known, sky}) => {        // how the score adds up, largest first
-  const all = Object.entries(parts).filter(([, v]) => Math.abs(v) >= .5).sort((a, b) => b[1] - a[1]); return `Effort ${Math.round(points)}${all.length ? `: ${all.map(([k, v]) => `${k} ${v < 0 ? 'minus ' : ''}${Math.round(Math.abs(v))}`).join(', ')}` : ''}.${!weights.weather || walk < 1 ? '' : !known ? ' The weather at that time is not known.' : !sky ? ' The forecast is dry, so walking counts as normal.' : ''}`;
-};
+const air = l => l.sky?.words ? `, ${l.sky.words}` : '';
 export const why = t => [`${t.effort.walk} min walking${t.effort.sky ? ` ${t.effort.sky}` : ''}`, t.rides.length ? t.changes ? count(t.changes, 'change') : 'no changes' : '', t.effort.wait ? `${t.effort.wait} min waiting` : '', t.effort.rush ? count(t.effort.rush, 'tight change') : ''].filter(Boolean).join(', ');
 const later = (b, t) => b.extra >= 60 ? `${min(b.extra)} min later` : b.extra <= -60 ? `${min(-b.extra)} min earlier` : 'at the same time';
 const safe = (s, t, c) => !t.rides.length || t.gone ? '' : c.sure ? `Backup for every ride, ${min(c.worst) ? `at most ${min(c.worst)} min later` : 'without delay'}` : t.rides.some((r, i) => !c.all[i] && s.state(r) !== 'done') ? 'Open to check its backups' : c.all.some(Boolean) ? `No backup for ${t.rides.filter((r, i) => !c.all[i]).map(r => r.line).join(' and ')}` : 'No backup within an hour';
@@ -25,7 +21,7 @@ export const card = (s, trip, {open, fill, show, title}) => {      // s: the ses
     el('span', 'lines', '', ...(rides.length ? rides.map(l => el('b', l.kind, l.line)) : [el('b', 'walk', 'Walk')])),
     el('span', 'extra', '', el('strong', `e${trip.effort.level}`, trip.gone ? 'Cancelled' : LEVELS[trip.effort.level]), trip.gone ? '' : ` ${why(trip)}${first?.from.late > 0 ? `, leaves ${first.from.late} min late` : ''}`), sure && el('span', cov.sure ? 'extra safe' : 'extra', sure)));
   d.open = !!open; d.ontoggle = () => { if (d.open && !trip.gone && s.unchecked(trip)) fill(trip); };
-  const body = el('div', 'legs', '', el('p', 'sums', sums(trip.effort)));
+  const body = el('div', 'legs');
   legs.forEach((l, i) => {
     if (l.kind === 'walk') {
       const before = legs[i - 1], after = legs[i + 1];
