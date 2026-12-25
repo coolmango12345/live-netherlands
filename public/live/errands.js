@@ -1,12 +1,12 @@
 // Works out the best order for a list of stops, and the fairest place to meet. Nothing here touches the page.
-import {weights} from './weights.js';
+import {heavier, changing} from './weights.js';
 const PACE = 75, DETOUR = 1.3, NEAR = 1200;        // walking meters a minute, how much longer streets are than a straight line, and how far a stop may be from the door
 export const meters = (a, b) => Math.hypot((a.lon - b.lon) * 111320 * Math.cos((a.lat + b.lat) * Math.PI / 360), (a.lat - b.lat) * 111200);
-const effortOf = (walk, rides, heavy) => walk * heavy + weights.change * Math.max(0, rides - 1);
+const effortOf = (walk, rides, heavy) => (walk * heavy + changing(rides - 1)) * heavier();
 
 // From one place, with everything it can reach, to another: {min, effort}. An estimate that ignores waiting; the real trip is planned afterwards.
 export const guess = (from, to, reached, heavy = 1) => {
-  const apart = meters(from, to), foot = apart * DETOUR / PACE; let best = {min: foot, effort: foot * heavy, walk: true};
+  const apart = meters(from, to), foot = apart * DETOUR / PACE; let best = {min: foot, effort: effortOf(foot, 0, heavy), walk: true};
   for (const s of reached) {
     if (Math.abs(s.lat - to.lat) > .012) continue; const m = meters(s, to); if (m > NEAR) continue;
     const walk = m * DETOUR / PACE, o = {min: s.min + walk, effort: effortOf(5 + walk, s.rides, heavy)}; if (o.effort + o.min / 4 < best.effort + best.min / 4) best = o;
@@ -35,7 +35,7 @@ export const between = (stations, people, most = 3) => stations.filter(s => HUBS
 // Stations that everyone reaches, the smallest burden for the one who has it worst first. reached: a list a person.
 export const fairest = (stations, reached, most = 3) => {
   const list = stations.map(s => {
-    const each = reached.map(r => { let best = null; for (const p of r) if (Math.abs(p.lat - s.lat) < .004 && meters(p, s) < 350) { const c = 6 * Math.max(0, p.rides - 1) + p.min / 4; if (best === null || c < best) best = c; } return best; });
+    const each = reached.map(r => { let best = null; for (const p of r) if (Math.abs(p.lat - s.lat) < .004 && meters(p, s) < 350) { const c = changing(p.rides - 1) + p.min / 4; if (best === null || c < best) best = c; } return best; });
     return each.includes(null) ? null : {...s, burden: Math.max(...each) + .3 * each.reduce((a, b) => a + b, 0) / each.length};
   }).filter(Boolean).sort((a, b) => a.burden - b.burden), out = [];
   for (const s of list) if (out.length < most && out.every(o => meters(o, s) > 2500)) out.push(s);

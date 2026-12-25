@@ -5,7 +5,7 @@ import {session} from './session.js';
 import {card} from './cards.js';
 import {field} from './field.js';
 import {modes} from './modes.js';
-import {GROUPS, START, weights, setWeights} from './weights.js';
+import {GROUPS, START, weights, setWeights, load} from './weights.js';
 import {$, el, button, clock, store} from './ui.js';
 
 export const planner = ({home, stations, draw, paint}) => {
@@ -47,10 +47,11 @@ export const planner = ({home, stations, draw, paint}) => {
     $(id).onchange = () => { store(id, $(id).value); choose(); };
   }
   // ---------- what counts as effort ----------
-  try { setWeights(JSON.parse(store('weights'))); } catch { setWeights(); }
+  try { setWeights(JSON.parse(store('effort'))); } catch { setWeights(); }
   const dials = [], show1 = d => { const v = weights[d.key]; d.input.value = v; const t = !v && d.key !== 'low' && d.key !== 'medium' ? 'off' : d.unit === '%' ? `${v}%` : `${v}${d.unit ? ` ${d.unit}` : ''}`; d.out.textContent = t; d.input.setAttribute('aria-valuetext', t); };
-  const used = () => { store('weights', JSON.stringify(Object.fromEntries(Object.entries(weights).filter(([k, v]) => v !== START[k])))); $('reset').hidden = Object.keys(START).every(k => weights[k] === START[k]); };
-  const reweigh = () => { used(); if (now) { now.weigh(); choose(); } if (['errandlist', 'meetlist', 'dayout', 'lastlist'].some(id => !$(id).hidden && $(id).children.length)) say('Search again to use the new weights.'); };
+  const used = () => { store('effort', JSON.stringify(Object.fromEntries(Object.entries(weights).filter(([k, v]) => v !== START[k])))); $('reset').hidden = Object.keys(START).every(k => weights[k] === START[k]); };
+  const resort = again => { if (now) { now.weigh(); choose(); } if (['errandlist', 'meetlist', 'dayout', 'lastlist'].some(id => !$(id).hidden && $(id).children.length)) say(again); }, reweigh = () => { used(); resort('Search again to use the new weights.'); };
+  $('bags').checked = false; $('bags').onchange = () => { load.bags = $('bags').checked; resort(load.bags ? 'Search again to count your bags.' : 'Search again without bags.'); };
   for (const [title, items] of GROUPS) $('dials').append(el('h3', '', title), ...items.map(([key, name, unit, , most, step]) => {
     const input = el('input'), out = el('output'), d = {key, unit, input, out}; Object.assign(input, {type: 'range', min: 0, max: most, step}); dials.push(d); show1(d);
     input.oninput = () => { weights[key] = +input.value; show1(d); }; input.onchange = reweigh; return el('label', '', '', el('span', '', name), out, input);

@@ -1,6 +1,6 @@
 // How tiring a trip is, and what to do when one of its rides is cancelled. Nothing here touches the page.
 // Effort is counted in minutes of walking in ordinary weather. The weights are in weights.js.
-import {weights} from './weights.js';
+import {weights, heavier, changing} from './weights.js';
 import {sun} from './sun.js';
 const MIN = 60;
 export const LEVELS = ['Low effort', 'Medium effort', 'High effort'], LATE = 60 * MIN;
@@ -14,19 +14,19 @@ const when = t => { const p = Object.fromEntries(dutch.formatToParts(t * 1000).m
 const peak = r => { const {hour, off} = when((r.from.at + r.to.at) / 2); return !off && (hour >= 6.5 && hour < 9 || hour >= 16 && hour < 18.5); };      // the rush hours of NS
 
 export const effort = (trip, weather = () => null, w = weights) => {
-  const p = {walking: 0, weather: 0, changes: w.change * trip.changes, waiting: 0, 'tight changes': 0, 'long walks': 0, 'dark walks': 0, 'time in vehicles': 0, 'time in buses': 0, 'rush hour': 0, 'early or late': 0, bags: 0}, skies = []; let walk = 0, wait = 0, rush = 0;
+  const p = {walking: 0, weather: 0, changes: changing(trip.changes, w), waiting: 0, 'tight changes': 0, 'long walks': 0, 'dark walks': 0, 'time in vehicles': 0, 'time in buses': 0, 'rush hour': 0, 'early or late': 0, bags: 0}, skies = []; let walk = 0, wait = 0, rush = 0, wet = 0;
   const sky = (at, t) => { const s = w.weather && weather(at, t); return s ? {...s, factor: Math.max(0, 1 + (s.factor - 1) * w.weather / 100)} : null; };
   for (const l of trip.legs) {
     const m = (l.to.at - l.from.at) / MIN;
-    if (l.kind !== 'walk') { p['time in vehicles'] += w.sit * m; if (l.kind === 'bus') p['time in buses'] += w.bus * m; if (w.peak && peak(l)) p['rush hour'] += w.peak; continue; }
-    const mid = half(l.from, l.to); l.sky = sky(mid, mid.at); walk += m; p.walking += w.walk * m; p.weather += w.walk * m * ((l.sky?.factor ?? 1) - 1); p['long walks'] += w.far * Math.max(0, m - 10);
+    if (l.kind !== 'walk') { p['time in vehicles'] += w.sit * m; if (l.kind === 'bus') p['time in buses'] += w.bus * m; if (w.peak && l.kind === 'train' && peak(l)) p['rush hour'] += w.peak; continue; }
+    const mid = half(l.from, l.to); l.sky = sky(mid, mid.at); walk += m; p.walking += w.walk * m; wet += w.walk * m * ((l.sky?.factor ?? 1) - 1); p['long walks'] += w.far * Math.max(0, m - 10);
     if (w.dark && sun(mid.at, mid.lon, mid.lat)[0] < -4) p['dark walks'] += w.dark * m; if (m >= 3) skies.push([m, l.sky]);
   }
   trip.rides.slice(1).forEach((r, i) => {
-    const from = trip.rides[i], between = trip.legs.slice(trip.legs.indexOf(from) + 1, trip.legs.indexOf(r)).reduce((s, l) => s + l.to.at - l.from.at, 0), gap = r.from.at - from.to.at;
-    const m = Math.max(0, gap - between) / MIN; wait += m; p.waiting += w.wait * m; if (OPEN.includes(r.kind)) p.weather += w.wait * m * ((sky(r.from, r.from.at - m * 30)?.factor ?? 1) - 1); if (r.kind === 'train' && gap < 4 * MIN) rush++;
+    const from = trip.rides[i], between = trip.legs.slice(trip.legs.indexOf(from) + 1, trip.legs.indexOf(r)).reduce((s, l) => s + l.to.at - l.from.at, 0), gap = r.from.at - from.to.at, open = OPEN.includes(r.kind);
+    const m = Math.max(0, gap - between) / MIN; wait += m; p.waiting += (open ? w.stop : w.wait) * m; if (open) p.weather += w.stop * m * ((sky(r.from, r.from.at - m * 30)?.factor ?? 1) - 1); if (r.kind === 'train' && gap < 4 * MIN) { rush++; p['tight changes'] += gap < 2 * MIN ? w.rush : w.tight; }
   });
-  p['tight changes'] = w.rush * rush; p.bags = (p.walking + p.changes) * w.bags / 100;
+  p.bags = (p.walking + wet + p['long walks'] + p['dark walks'] + p.changes) * (heavier(w) - 1); p.weather += wet;
   if (w.odd) p['early or late'] = w.odd * ((when(trip.start).hour < 7) + (when(trip.end).hour >= 23 || when(trip.end).hour < 4));
   const points = Object.values(p).reduce((a, b) => a + b, 0);
   return {points, parts: p, level: points <= w.low ? 0 : points <= Math.max(w.low, w.medium) ? 1 : 2, walk: Math.round(walk), wait: Math.round(wait), rush, sky: sum(skies), known: !w.weather || !skies.length || skies.some(([, s]) => s)};
