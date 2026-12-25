@@ -1,0 +1,46 @@
+// Reads trips from Transitous (https://transitous.org), the open planner. Nothing here touches the page.
+const API = 'https://api.transitous.org/api/v6/plan', MODES = 'RAIL,SUBWAY,TRAM,BUS,FERRY', ZONE = 'Europe/Amsterdam';
+const secs = t => Date.parse(t) / 1000;
+
+export const shape = (text, digits) => {            // Google's encoded line, as [lon, lat]
+  const out = [], f = 10 ** digits; let i = 0, lat = 0, lon = 0;
+  const next = () => { let v = 0, m = 1, b; do { b = text.charCodeAt(i++) - 63; v += (b & 31) * m; m *= 32; } while (b >= 32); return v % 2 ? -(v + 1) / 2 : v / 2; };
+  while (i < text.length) { lat += next(); lon += next(); out.push([lon / f, lat / f]); }
+  return out;
+};
+export const kindOf = mode => mode === 'WALK' ? 'walk' : mode === 'BUS' || mode === 'COACH' ? 'bus' : mode === 'TRAM' ? 'tram' : mode === 'SUBWAY' ? 'metro' : mode === 'FERRY' ? 'ferry' : 'train';
+export const lineOf = l => {                        // NS calls its series IC20 and S43, travellers know them as Intercity and Sprinter
+  const line = l.routeShortName || l.displayName || '', kind = kindOf(l.mode);
+  if (kind === 'train') return line.replace(/^ICD\d*$/, 'Intercity direct').replace(/^IC\d+$/, 'Intercity').replace(/^S\d+$/, 'Sprinter') || 'Train';
+  return `${kind[0].toUpperCase()}${kind.slice(1)} ${line}`.trim();
+};
+const end = (p, time, plan) => ({name: p.name, lon: p.lon, lat: p.lat, at: secs(time), late: Math.round((secs(time) - secs(plan ?? time)) / 60), track: p.track ?? '', moved: !!p.track && !!p.scheduledTrack && p.track !== p.scheduledTrack});
+
+export const readTrip = i => {
+  const all = i.legs.map(l => {
+    const kind = kindOf(l.mode), from = end(l.from, l.startTime, l.scheduledStartTime), to = end(l.to, l.endTime, l.scheduledEndTime);
+    const notes = (l.alerts ?? []).filter(a => a.headerText && (!a.impactPeriod?.length || a.impactPeriod.some(p => (!p.start || secs(p.start) <= to.at) && (!p.end || secs(p.end) >= from.at)))).map(a => a.descriptionText || a.headerText);
+    return {kind, line: kind === 'walk' ? '' : lineOf(l), by: l.agencyName ?? '', to, from, toward: l.headsign ?? '', stops: (l.intermediateStops?.length ?? 0) + 1, meters: l.distance ?? 0,
+      gone: !!(l.cancelled || l.from.cancelled || l.to.cancelled), live: !!l.realTime, notes: [...new Set(notes)], path: l.legGeometry?.points ? shape(l.legGeometry.points, l.legGeometry.precision ?? 6) : []};
+  });
+  const rides = all.filter(l => l.kind !== 'walk');
+  return {start: secs(i.startTime), end: secs(i.endTime), changes: Math.max(0, rides.length - 1), gone: rides.some(l => l.gone), legs: all, rides};
+};
+
+export const dutchTime = text => {                  // "2026-12-25T12:30" on a Dutch clock, as a moment
+  const guess = Date.parse(text + 'Z'); if (!guess) return null;
+  const shift = t => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'}).formatToParts(t).map(x => [x.type, x.value])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(t / 1000) * 1000; };
+  return new Date(guess - shift(guess - shift(guess))).toISOString();
+};
+export const dutchText = t => new Date(t).toLocaleString('sv-SE', {timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}).replace(' ', 'T');
+
+export const plan = async ({from, to, time, arrive, page}) => {
+  const get = async more => {
+    const q = new URLSearchParams({fromPlace: `${from.lat},${from.lon}`, toPlace: `${to.lat},${to.lon}`, transitModes: MODES, numItineraries: 5, ...more});
+    if (time) q.set('time', time); if (arrive) q.set('arriveBy', 'true'); if (page) q.set('pageCursor', page);
+    const r = await fetch(`${API}?${q}`, {signal: AbortSignal.timeout(25000)}); if (!r.ok) throw new Error(r.status); return r.json();
+  };
+  let far = false, j = await get({});
+  if (!j.itineraries.length && !j.direct?.length && !page) { far = true; j = await get({maxPreTransitTime: 3600, maxPostTransitTime: 3600, searchWindow: 7200}); }      // far from any stop: allow an hour's walk
+  return {trips: j.itineraries.map(readTrip).filter(t => t.rides.length).sort((a, b) => a.start - b.start), walk: j.direct?.length ? readTrip(j.direct[0]) : null, earlier: j.previousPageCursor, later: j.nextPageCursor, far};
+};

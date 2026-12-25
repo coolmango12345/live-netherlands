@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live Netherlands - mangolabs</title>
+<meta name="description" content="Trains, buses, trams, metros and ferries across the Netherlands, as they move.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#18235a">
+<link rel="icon" href="/icon.svg">
+<link rel="preload" href="/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="/live/vendor/maplibre-gl.mjs">
+<link rel="stylesheet" href="/live/vendor/maplibre-gl.css">
+<link rel="stylesheet" href="/site.css">
+<style>
+:root{--ink:#111a45;--sea:#18235a;--cream:#fff1dc;--dim:#a9b3de;--line:#34438a;--mango:#ffb020}
+body{background:var(--sea);color:var(--cream);overflow:hidden}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+#map,#over{position:fixed;inset:0}
+#map{font:inherit}
+#over{pointer-events:none;width:100%;height:100%}
+.maplibregl-canvas:focus-visible{outline:3px solid var(--mango);outline-offset:-3px}
+header{position:fixed;z-index:2;top:calc(8px + env(safe-area-inset-top));left:20px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none}
+header::before{content:"";position:fixed;inset:0 0 auto;height:calc(120px + env(safe-area-inset-top));background:linear-gradient(#18235ae6 45%,#18235a00);z-index:-1}
+header>*{pointer-events:auto}
+h1{font-size:26px;line-height:1.05;font-weight:700;letter-spacing:-.02em;margin:0;text-wrap:balance}
+header .home{font-size:17px;min-height:40px}
+h1{white-space:nowrap}
+.tools{display:flex;gap:4px}
+.tools button{white-space:nowrap;min-height:44px;min-width:44px;padding:0 12px;border-radius:22px;background:var(--ink);font-weight:500;font-size:15px}
+#dock{position:fixed;z-index:2;left:0;right:0;bottom:0;background:#111a45f7;padding:0 8px calc(6px + env(safe-area-inset-bottom))}
+#info{padding:12px 44px 12px 12px;border-bottom:1px solid var(--line);position:relative}
+#info[hidden]{display:none}
+#info h2{margin:0;font-size:19px;line-height:1.25;font-weight:600}
+#info p{margin:2px 0 0;font-size:15px;line-height:1.4;color:var(--dim)}
+#info button{position:absolute;right:4px;top:4px;width:44px;height:44px;text-align:center;font-size:22px;line-height:1}
+#layers{display:grid;grid-template-columns:repeat(3,1fr);padding-top:4px}
+#layers button{min-height:56px;padding:7px 4px 7px 12px;border-radius:10px;color:var(--dim);line-height:1.2;position:relative}
+#layers b{display:block;font-weight:600;font-size:15px;white-space:nowrap}
+#layers span{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#layers button::before{content:"";position:absolute;left:2px;top:12px;bottom:12px;width:4px;border-radius:2px;background:var(--line)}
+#layers button[aria-pressed=true]{color:var(--cream)}
+#layers button[aria-pressed=true]::before{background:var(--c)}
+dialog{border:0;border-radius:18px;background:var(--cream);color:var(--ink);max-width:560px;width:calc(100% - 24px);max-height:82dvh;padding:22px 22px 16px}
+dialog::backdrop{background:#0b1234b0}
+dialog h2{margin:0 0 6px;font-size:26px;letter-spacing:-.02em;line-height:1.1}
+dialog p{margin:0 0 12px}
+dialog dl{margin:0 0 14px;font-size:15px;line-height:1.4}
+dialog dt{font-weight:600;margin-top:10px}
+dialog dd{margin:0}
+dialog a{color:inherit}
+dialog button{min-height:44px;padding:0 20px;border-radius:22px;background:var(--ink);color:var(--cream);font-weight:600}
+#trouble[open]{display:flex;flex-direction:column}
+#trouble{padding-bottom:0}
+#tabs{display:flex;gap:6px;margin:6px 0 10px}
+#tabs button{background:#111a4517;color:var(--ink)}
+#tabs button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+#find{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border:1.5px solid #111a4566;border-radius:10px;background:none;color:var(--ink);width:100%;flex:none}
+#find[hidden]{display:none}
+#troubles{overflow-y:auto;margin:0 -22px;padding:0 22px;border-top:1px solid #111a4522;flex:1}
+#find:not([hidden])+#troubles{margin-top:12px}
+#troubles h3{font-size:19px;margin:18px 0 6px;line-height:1.2}
+#troubles p,#troubles .row{font-size:15px;line-height:1.4}
+#troubles .row{padding:8px 0;border-bottom:1px solid #111a451c}
+.row strong,.row span{display:block;overflow-wrap:anywhere}
+.row strong{font-weight:600}
+.row button{margin-top:6px;font-size:15px;padding:0 16px;background:#111a4517;color:var(--ink)}
+#trouble form{padding:12px 0 16px}
+#place label{display:block;font-weight:600;margin:10px 0 6px}
+#q{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:1.5px solid #111a4566;border-radius:10px;background:none;color:var(--ink);width:100%}
+.options,#options{list-style:none;margin:6px 0 0;padding:0}
+.options button,#options button{display:block;width:100%;min-height:46px;padding:10px 4px;border-radius:0;border-bottom:1px solid #111a451c;background:none;color:var(--ink);font-weight:500;text-align:left;line-height:1.3}
+#note{min-height:1.4em;margin:8px 0;font-size:15px}
+dialog .soft{background:#111a4517;color:var(--ink)}
+#mine{padding:4px 0 14px;border-bottom:1px solid #111a4522}
+#mine[hidden]{display:none}
+#mine strong{display:block;font-weight:600;margin-bottom:8px}
+dialog small{display:block;font-size:14px;line-height:1.4;margin:14px 0}
+#bar{display:flex;border-bottom:1px solid var(--line);margin:0 4px}
+#go{flex:1;min-width:0;min-height:52px;padding:6px 8px;line-height:1.25}
+#go b{display:block;font-weight:600;font-size:17px;color:var(--mango)}
+#go span{display:block;font-size:14px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#clear{width:48px;text-align:center;font-size:24px}
+#clear[hidden],#at[hidden]{display:none}
+#trip label{display:block;font-weight:600;margin:10px 0 6px}
+#trip input,#trip select{font:inherit;font-size:16px;min-height:48px;padding:0 12px;border:1.5px solid #111a4566;border-radius:10px;background:none;color:var(--ink);width:100%}
+#trip .time{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#trip select{flex:1 1 120px;width:auto}
+#at{order:3;flex:1 1 100%}
+#swap{border-radius:10px}
+#plan{width:100%;text-align:center;background:var(--mango);color:var(--ink);min-height:48px;border-radius:10px}
+#plan:disabled{opacity:.6}
+#tripnote{scroll-margin-top:12px;min-height:1.4em;margin:10px 0 6px;font-size:15px}
+.options button small{margin:1px 0 0;font-weight:400}
+#trips h3{font-size:17px;margin:16px 0 4px}
+.trip{border-top:1px solid #111a4533}
+summary{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 0;cursor:pointer;list-style:none;font-variant-numeric:tabular-nums}
+summary::-webkit-details-marker{display:none}
+.times{font-weight:600;font-size:19px;line-height:1.2}
+.length,.extra{text-align:right;font-size:15px}
+.extra{grid-column:1/-1;text-align:left}
+.lines{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
+#trips b{display:inline-block;padding:1px 8px;border-radius:5px;font-weight:600;font-size:15px;line-height:1.5;background:var(--ink);color:var(--cream)}
+#trips b.train{background:var(--mango);color:var(--ink)}
+#trips b.tram,#trips b.metro{background:#ff9ec0;color:var(--ink)}
+#trips b.walk{background:#111a4517;color:var(--ink)}
+.gone .times{text-decoration:line-through}
+.gone .extra,.stop em,.track.new{color:#b3141f;font-weight:600;font-style:normal}
+.legs{padding:2px 0 16px;font-size:15px;line-height:1.4}
+.legs p{margin:4px 0 4px 74px}
+.legs .walk{color:#4a5078;margin-block:8px}
+.legs .note{padding-left:10px;border-left:3px solid #b3141f}
+.stop{display:grid;grid-template-columns:62px 1fr auto;gap:0 12px;font-variant-numeric:tabular-nums}
+.stop strong{font-weight:600;overflow-wrap:anywhere}
+.leg{padding:8px 0;border-block:1px solid #111a451c}
+.show{margin-top:12px}
+.steps{display:flex;gap:8px;padding:12px 0;border-top:1px solid #111a4533}
+.steps:empty{display:none}
+@media(max-width:359px){h1{font-size:22px}#layers button{padding-left:10px;padding-right:0}#layers b{font-size:14px}#layers span{font-size:12px}}
+@media(min-width:760px){
+header{left:28px;right:20px}
+h1{font-size:34px}
+#dock{left:24px;right:auto;bottom:24px;width:460px;border-radius:18px;padding-bottom:10px}
+}
+@media(max-height:520px){h1{display:none}#layers button{min-height:44px;padding-block:3px}#layers button::before{top:8px;bottom:8px}}
+</style>
+</head>
+<body>
+<main>
+<div id="map"></div>
+<canvas id="over" aria-hidden="true"></canvas>
+<header>
+<div><a class="home" href="/">mangolabs</a><h1>Live Netherlands</h1></div>
+<div class="tools"><button id="here">My place</button><button id="about">About</button></div>
+</header>
+<section id="dock" aria-label="Layers">
+<div id="info" aria-live="polite" hidden><h2></h2><div></div><button aria-label="Close">&times;</button></div>
+<div id="bar"><button id="go" aria-haspopup="dialog"><b>Plan a trip</b><span>From address to address</span></button><button id="clear" aria-label="Remove the trip from the map" hidden>&times;</button></div>
+<div id="layers"></div>
+</section>
+<dialog id="place" aria-labelledby="pt">
+<h2 id="pt">My place</h2>
+<div id="mine" hidden><strong></strong><button id="show">Show on map</button> <button id="forget" class="soft">Remove</button></div>
+<form id="seek"><label for="q">Postcode or address</label><input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="1012 LG or Damrak 1, Amsterdam"></form>
+<ul id="options"></ul>
+<p id="note" role="status"></p>
+<button id="gps" class="soft">Use this device's location</button>
+<small>Your place is saved only on this device. What you type goes to PDOK, the Dutch government's map service, to find the address.</small>
+<form method="dialog"><button>Close</button></form>
+</dialog>
+<dialog id="trip" aria-labelledby="pl">
+<h2 id="pl">Plan a trip</h2>
+<form id="ask">
+<div class="ends">
+<label for="from">From</label><input id="from" type="search" autocomplete="off" enterkeyhint="next" placeholder="Address, postcode or station"><ul id="froms" class="options"></ul>
+<label for="to">To</label><input id="to" type="search" autocomplete="off" enterkeyhint="search" placeholder="Address, postcode or station"><ul id="tos" class="options"></ul>
+</div>
+<div class="time"><select id="when" aria-label="When"><option value="now">Leave now</option><option value="leave">Leave at</option><option value="arrive">Arrive by</option></select><input id="at" type="datetime-local" aria-label="Date and time" hidden><button id="swap" type="button" class="soft">Swap</button></div>
+<button id="plan">Find trips</button>
+</form>
+<p id="tripnote" role="status"></p>
+<div id="trips"></div>
+<small>Trips by <a href="https://transitous.org/sources/">Transitous</a>, with streets from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Both places are sent to Transitous to work out the trip. Check your operator's app before you travel.</small>
+<form method="dialog"><button class="soft">Close</button></form>
+</dialog>
+<dialog id="trouble" aria-labelledby="tt">
+<h2 id="tt">Disruptions</h2>
+<div id="tabs"><button value="trains">Trains</button><button value="local">Bus and tram</button></div>
+<input id="find" type="search" placeholder="Place, line or company" aria-label="Search by place, line or company" hidden>
+<div id="troubles"></div>
+<form method="dialog"><button>Close</button></form>
+</dialog>
+<dialog id="sources" aria-labelledby="st">
+<h2 id="st">About this map</h2>
+<p>Everything here comes from public data and refreshes by itself. Check your operator's app before you travel.</p>
+<dl>
+<dt>Trains</dt><dd>Estimated from the timetable and live delays, so a train can be a little ahead of or behind its dot. Data: <a href="https://ovapi.nl/">OVapi</a> and NDOV, track lines based on <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</dd>
+<dt>Bus and tram</dt><dd>Positions that the vehicles report about once a minute, also for metros and ferries. Data: OVapi and NDOV.</dd>
+<dt>Disruptions</dt><dd>Red track has no trains in the coming two hours, dashed red has at least a third fewer. Both are worked out from cancelled and shortened trains, so the cause is not shown. Bus and tram notices are in Dutch, as the companies write them. Data: OVapi and NDOV.</dd>
+<dt>Trips</dt><dd>Worked out by <a href="https://transitous.org/">Transitous</a>, a free planner run by volunteers, from <a href="https://transitous.org/sources/">open timetables and live delays</a> and OpenStreetMap. Your two places go to Transitous, and addresses are looked up at PDOK.</dd>
+<dt>Map</dt><dd><a href="https://www.pdok.nl/">Kadaster, CBS and PDOK</a>, CC BY 4.0, drawn with <a href="https://maplibre.org/">MapLibre</a>.</dd>
+<dt>Code and contact</dt><dd>The code is open source. Questions are welcome at <a href="https://github.com/coolmango12345/live-netherlands">coolmango12345/live-netherlands</a>.</dd>
+</dl>
+<form method="dialog"><button>Close</button></form>
+</dialog>
+</main>
+<script type="module" src="/live/live.js"></script>
+</body>
+</html>
