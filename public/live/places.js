@@ -18,11 +18,20 @@ export const spots = async q => {
 };
 export const locate = async ({id, name}) => { const [r] = await ask('lookup', {id, fl: 'centroide_ll'}), [lon, lat] = r.centroide_ll.match(/[\d.]+/g).map(Number); return {name, lon, lat}; };
 
-export const here = () => new Promise((done, fail) => {
-  if (!navigator.geolocation) return fail(new Error('This browser does not share a location. Enter a postcode instead.'));
-  navigator.geolocation.getCurrentPosition(p => {
-    const {longitude: lon, latitude: lat} = p.coords;
-    if (lon < 3 || lon > 7.5 || lat < 50.6 || lat > 53.8) return fail(new Error('You are outside the Netherlands, and the map only covers the Netherlands.'));
-    done({name: 'My location', lon, lat});
-  }, () => fail(new Error('Your location was not shared. Allow it in your browser settings, or enter a postcode.')), {timeout: 10000, maximumAge: 60000});
+// This device's position. A first answer is often a rough one from the network, so wait for GPS to sharpen it: {lon, lat, acc}, acc in meters.
+export const sharpen = (geo, {good = 20, wait = 7000, most = 20000} = {}) => new Promise((done, fail) => {
+  let best = null, id = null, soon = 0; const end = e => { clearTimeout(soon); clearTimeout(late); if (id !== null) geo.clearWatch(id); best ? done(best) : fail(e); };
+  const late = setTimeout(() => end(new Error('Your location could not be found. Try again near a window or outside, or enter a postcode.')), most);
+  id = geo.watchPosition(({coords: c}) => {
+    if (!best || c.accuracy <= best.acc) best = {lon: c.longitude, lat: c.latitude, acc: Math.round(c.accuracy)};
+    if (best.acc <= good) end(); else soon ||= setTimeout(end, wait);
+  }, e => { if (e.code === 1) { best = null; end(new Error('Your location was not shared. Allow it in your browser settings, or enter a postcode.')); } }, {enableHighAccuracy: true, maximumAge: 0, timeout: most});
 });
+export const exact = p => !p.acc ? '' : p.acc <= 100 ? `Exact to about ${Math.max(5, p.acc)} m.` : `Only exact to about ${p.acc < 950 ? `${Math.round(p.acc / 50) * 50} m` : `${(p.acc / 1000).toFixed(1)} km`}. On an iPhone, open Settings, Privacy & Security, Location Services, choose the browser or app you use and turn on Precise Location.`;
+export const old = p => !!p?.at && Date.now() - p.at > 600000 || p?.name === 'My location' && !p.at;      // a device location says little after ten minutes
+export const here = async () => {
+  if (!navigator.geolocation) throw new Error('This browser does not share a location. Enter a postcode instead.');
+  const p = await sharpen(navigator.geolocation); if (p.lon < 3 || p.lon > 7.5 || p.lat < 50.6 || p.lat > 53.8) throw new Error('You are outside the Netherlands, and the map only covers the Netherlands.');
+  const [d] = await ask('reverse', {lat: p.lat.toFixed(6), lon: p.lon.toFixed(6), type: 'adres', distance: 200, rows: 1, fl: 'weergavenaam'}).catch(() => []);      // only the name: the trip starts at the position itself
+  return {...p, at: Date.now(), name: d ? `${p.acc > 100 ? 'Around' : 'Near'} ${nice(d)}` : 'My location'};
+};

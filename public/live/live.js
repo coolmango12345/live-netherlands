@@ -1,6 +1,6 @@
 import {Map as LiveMap} from './vendor/maplibre-gl.mjs';
 import {network, position} from './track.js';
-import {suggest, locate, here, DOWN} from './places.js';
+import {suggest, locate, here, exact, old, DOWN} from './places.js';
 import {planner} from './planner.js';
 
 const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -183,6 +183,8 @@ const draw = () => {
   }
   if (home) {
     const x = px(mx(home.lon)), y = py(my(home.lat));
+    const r = home.acc ? home.acc / 40075017 / Math.cos(home.lat * Math.PI / 180) * S : 0;      // somewhere inside this circle
+    if (r > 6) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#8fd0ff2e'; g.strokeStyle = '#8fd0ff'; g.lineWidth = 1.5; g.fill(); g.stroke(); }
     if (inside(x, y, 30)) { hits.push([x, y - 13, 'home', home]); g.fillStyle = '#8fd0ff'; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 7.5, y - 11); g.arc(x, y - 16, 9, 2.56, .58); g.closePath(); g.fill(); g.stroke(); g.fillStyle = INK; g.beginPath(); g.arc(x, y - 16, 3.5, 0, 7); g.fill(); }
   }
   if (trip) for (const [lon, lat, name, side] of trip) {
@@ -212,7 +214,7 @@ const broken = n => (data.trouble?.domino?.[n]?.[4] ?? []).filter(b => b[4] > no
 const missed = ([at, line, who, end, leaves, next]) => `${net.name(at)}: ${lineName(line, who)} to ${net.name(end)} at ${clock(leaves)}${next ? `, next one ${clock(next)}` : ''}`;
 const misses = n => { const b = broken(n); return b.length ? [`Likely to miss ${b.length === 1 ? 'a connection' : `${b.length} connections`}:`, ...b.slice(0, 4).map(missed), b.length > 4 && `And ${b.length - 4} more, listed under Disruptions.`] : []; };
 const TELL = {
-  home() { picked = {k: 'home'}; tell(home.name, 'My place'); },
+  home() { picked = {k: 'home'}; tell(home.name, ...home.at ? [`Your location at ${clock(home.at / 1000)}${old(home) ? `, ${new Date(home.at).toLocaleDateString('en-GB', {day: 'numeric', month: 'long'})}` : ''}`, exact(home)] : ['My place']); },
   trains(q) {
     const t = now() - q.t, stops = q.stops.filter(s => typeof s !== 'string'), next = stops.find(s => s[1] > t), leaving = stops.find(s => s[1] <= t && s[2] > t);
     picked = {k: 'trains', at: (px, py, n) => { const cur = trains.find(x => x.number === q.number) ?? q, p = position(cur.legs, n - cur.t); return [px(mx(p[0])), py(my(p[1]))]; }};
@@ -240,8 +242,8 @@ const setHome = p => {
   home = p; try { p ? localStorage.setItem('live-place', JSON.stringify(p)) : localStorage.removeItem('live-place'); } catch {}
   if (picked?.k === 'home') close(); dirty = true; saved();
 };
-const goHome = () => { $('place').close(); TELL.home(); map.flyTo({center: [home.lon, home.lat], zoom: 14, animate: !still.matches}); };
-const saved = () => { $('mine').hidden = !home; $('mine').querySelector('strong').textContent = home?.name ?? ''; };
+const goHome = () => { $('place').close(); TELL.home(); map.flyTo({center: [home.lon, home.lat], zoom: !home.acc ? 14 : Math.max(9, Math.min(16.5, 16.5 - Math.log2(Math.max(30, home.acc) / 30))), animate: !still.matches}); };
+const saved = () => { $('mine').hidden = !home; $('mine').querySelector('strong').textContent = home?.name ?? ''; $('gps').textContent = home?.at ? 'Update my location' : "Use this device's location"; };
 const search = async q => {
   const mine = ++turn;
   if (q.trim().length < 2) { options = []; $('options').replaceChildren(); return note(''); }
@@ -254,7 +256,7 @@ const choose = async o => { turn++; clearTimeout(typing); try { setHome(await lo
 $('here').onclick = () => { turn++; $('q').value = ''; options = []; $('options').replaceChildren(); note(''); saved(); $('place').showModal(); };
 $('q').oninput = () => { clearTimeout(typing); typing = setTimeout(() => search($('q').value), 200); };
 $('seek').onsubmit = async e => { e.preventDefault(); clearTimeout(typing); await search($('q').value); if (options.length === 1) choose(options[0]); };
-$('gps').onclick = async () => { note('Finding your location'); try { setHome(await here()); goHome(); } catch (e) { note(e.message); } };
+$('gps').onclick = async () => { note('Finding your exact location, this can take a few seconds'); try { setHome(await here()); goHome(); } catch (e) { note(e.message); } };
 $('show').onclick = goHome; $('forget').onclick = () => { setHome(null); $('q').focus(); };
 
 // ---------- trips ----------

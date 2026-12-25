@@ -4,6 +4,7 @@ import {same} from './effort.js';
 import {session} from './session.js';
 import {card} from './cards.js';
 import {field} from './field.js';
+import {old} from './places.js';
 import {modes} from './modes.js';
 import {follower} from './ride.js';
 import {GROUPS, START, weights, setWeights, load} from './weights.js';
@@ -90,7 +91,7 @@ export const planner = ({home, stations, draw, paint}) => {
   };
   for (const b of $('ways').children) b.onclick = () => { turn(b.value); b.scrollIntoView({block: 'nearest', inline: 'center'}); };
   turn('trip');
-  const open = () => { if (!ends.from.place && !$('from').value && home()) ends.from.set(home()); $('trip').showModal(); if (!now && !$('from').closest('[hidden]')) $(ends.from.place ? 'to' : 'from').focus(); };
+  const open = () => { if (!ends.from.place && !$('from').value && home() && !old(home())) ends.from.set(home()); $('trip').showModal(); if (!now && !$('from').closest('[hidden]')) $(ends.from.place ? 'to' : 'from').focus(); };
   $('go').onclick = () => { if (mine.trip) { $('ride').showModal(); $('ride').scrollTop = 0; } else open(); }; $('other').onclick = () => { $('ride').close(); open(); };
   $('clear').onclick = clear;
   $('trip').onclick = e => { if (e.target === $('trip')) $('trip').close(); };
