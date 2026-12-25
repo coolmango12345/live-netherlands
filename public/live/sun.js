@@ -17,11 +17,23 @@ export const sides = (path, leaves, arrives) => {   // minutes with the sun on t
   }
   return out;
 };
-export const seat = ride => {                       // one sentence, or nothing for short, dark or underground rides
-  if (ride.kind === 'metro' || ride.path.length < 2 || ride.to.at - ride.from.at < 480) return '';
-  const {left, right, down} = sides(ride.path, ride.from.at, ride.to.at), all = (ride.to.at - ride.from.at) / 60; if (down > all * .7) return '';
-  const [side, other, most, least] = left > right ? ['left', 'right', left, right] : ['right', 'left', right, left];
-  if (most < 4) return 'Facing forwards, the sun is mostly ahead of you or behind you.';
-  if (least > most * .6) return `Facing forwards, the sun changes sides: ${Math.round(left)} min on the left and ${Math.round(right)} min on the right.`;
-  return `Facing forwards, the sun is on the ${side} for ${Math.round(most)} of ${Math.round(all)} min. Sit on the ${other} for shade.`;
+// What the sun does during a ride: {is: left, right, both, ahead, dark or short, ...minutes}. Tunnels are not known.
+export const view = ride => {
+  const all = (ride.to.at - ride.from.at) / 60; if (all < 3 || ride.path.length < 2) return {is: 'short', all};
+  const {left, right, down} = sides(ride.path, ride.from.at, ride.to.at), most = Math.max(left, right), least = Math.min(left, right), o = {all, left, right, most, other: left > right ? 'right' : 'left'};
+  return {...o, is: down > all * .7 ? 'dark' : most < Math.min(4, all / 4) ? 'ahead' : least > most * .6 ? 'both' : left > right ? 'left' : 'right'};
+};
+// One sentence for an opened trip.
+export const seat = (ride, cloudy) => {
+  const v = view(ride), m = Math.round, under = ride.kind === 'metro' && !/dark|short/.test(v.is) ? ' Only where the metro runs above ground.' : '';
+  return {dark: 'Dark for most of this ride, so no sun.', short: 'Too short for the sun side to matter.', ahead: `Mostly ahead of you or behind you${cloudy ? ', but it is cloudy' : ''}.`,
+    both: cloudy ? 'Changes sides, but it is cloudy.' : `Changes sides, ${m(v.left)} min on the left and ${m(v.right)} min on the right when you face forwards.`}[v.is]
+    ?? (cloudy ? `Would be on the ${v.is}, but it is cloudy.` : `On the ${v.is} for ${m(v.most)} of ${m(v.all)} min when you face forwards. Sit on the ${v.other} for shade.`) + under;
+};
+// A few words for the list: the longest ride that has a sun side, or why there is none.
+export const glance = (rides, cloudy) => {
+  const seen = rides.filter(r => !r.gone).map(r => [r, view(r)]).sort((a, b) => b[1].all - a[1].all), top = seen.find(([, v]) => !/dark|short/.test(v.is)); if (!seen.length) return '';
+  if (!top) return seen.some(([, v]) => v.is === 'dark') ? 'Dark on the way, no sun' : 'Rides too short for a sun side';
+  const [r, v] = top, on = rides.length > 1 ? `${r.line}: ` : '', what = {both: 'sun changes sides', ahead: 'sun ahead or behind'}[v.is] ?? `sun on the ${v.is}`, t = on + (cloudy(r) ? `cloudy, else ${what}` : /left|right/.test(v.is) ? `${what}, sit ${v.other} for shade` : what);
+  return t[0].toUpperCase() + t.slice(1);
 };
