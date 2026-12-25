@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Live Netherlands - mangolabs</title>
-<meta name="description" content="Trains, buses, trams, metros and ferries across the Netherlands, as they move.">
+<title>Lazy Route - mangolabs</title>
+<meta name="description" content="Plan the easiest trip by public transport in the Netherlands, with a backup and a live map.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#18235a">
 <link rel="icon" href="/icon.svg">
 <link rel="preload" href="/gabarito.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="/live/vendor/maplibre-gl.mjs">
-<link rel="stylesheet" href="/live/vendor/maplibre-gl.css">
+<link rel="modulepreload" href="/lazyroute/vendor/maplibre-gl.mjs">
+<link rel="stylesheet" href="/lazyroute/vendor/maplibre-gl.css">
 <link rel="stylesheet" href="/site.css">
 <style>
 :root{--ink:#111a45;--sea:#18235a;--cream:#fff1dc;--dim:#a9b3de;--line:#34438a;--mango:#ffb020}
@@ -188,7 +188,7 @@ h1{font-size:34px}
 <div id="map"></div>
 <canvas id="over" aria-hidden="true"></canvas>
 <header>
-<div><a class="home" href="/">mangolabs</a><h1>Live Netherlands</h1></div>
+<div><a class="home" href="/">mangolabs</a><h1>Lazy Route</h1></div>
 <div class="tools"><button id="here">My place</button><button id="about">About</button></div>
 </header>
 <section id="dock" aria-label="Layers">
@@ -255,7 +255,7 @@ h1{font-size:34px}
 <form method="dialog"><button>Close</button></form>
 </dialog>
 <dialog id="sources" aria-labelledby="st">
-<h2 id="st">About this map</h2>
+<h2 id="st">About Lazy Route</h2>
 <p>Everything here comes from public data and refreshes by itself. Check your operator's app before you travel.</p>
 <dl>
 <dt>Trains</dt><dd>Estimated from the timetable and live delays, so a train can be a little ahead of or behind its dot. Data: <a href="https://ovapi.nl/">OVapi</a> and NDOV, track lines based on <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</dd>
@@ -280,6 +280,6 @@ addEventListener('error', () => {
   setTimeout(() => location.reload(), 5000);
 }, true);
 </script>
-<script type="module" src="/live/live.js"></script>
+<script type="module" src="/lazyroute/live.js"></script>
 </body>
 </html>

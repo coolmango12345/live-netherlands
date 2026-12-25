@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shape, lineOf, readTrip, dutchTime, dutchText} from '../public/live/trips.js';
+import {shape, lineOf, readTrip, dutchTime, dutchText} from '../public/lazyroute/trips.js';
 
 test('encoded lines become lon, lat', () => assert.deepEqual(shape('_p~iF~ps|U_ulLnnqC_mqNvxq`@', 5), [[-120.2, 38.5], [-120.95, 40.7], [-126.453, 43.252]]));
 test('lines get the names travellers know', () => {

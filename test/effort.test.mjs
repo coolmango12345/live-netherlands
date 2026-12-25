@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {START, weights, setWeights, load, changing} from '../public/live/weights.js';
-import {effort, outside, order, near, backup, backups} from '../public/live/effort.js';
+import {START, weights, setWeights, load, changing} from '../public/lazyroute/weights.js';
+import {effort, outside, order, near, backup, backups} from '../public/lazyroute/effort.js';
 
 const at = {A: [5, 52], B: [5.2, 52], C: [5.4, 52], D: [5.4005, 52]}, stop = (name, t, place = name) => ({name, place, lon: at[name][0], lat: at[name][1], at: t * 60, track: ''});
 const ride = (id, a, leaves, b, arrives, calls = []) => ({kind: 'train', id, line: id, toward: '', from: stop(a, leaves), to: stop(b, arrives), calls, gone: false}), walk = (a, leaves, b, arrives) => ({kind: 'walk', from: stop(a, leaves), to: stop(b, arrives), calls: []});

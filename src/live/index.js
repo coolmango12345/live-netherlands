@@ -1,10 +1,10 @@
-// Live Netherlands: one Durable Object collects the open data feeds, shrinks them and hands them to every visitor.
+// Lazy Route: one Durable Object collects the open data feeds, shrinks them and hands them to every visitor.
 // A feed is fetched only while someone is looking, and never more often than its `every`. Only the track record goes on by itself, every ten minutes.
 import {DurableObject} from 'cloudflare:workers';
 import {parseVehicles, parseTrains, parseRoutes, parseTrouble, domino, parseAlerts, trainNotices, localAlerts, localTrouble, stopNames} from './parse.js';
 import {lookAt, fold, EVERY} from './record.js';
 
-const UA = 'mangolabs.nl live map (+https://mangolabs.nl/live/)';
+const UA = 'mangolabs.nl live map (+https://mangolabs.nl/lazyroute/)';
 const OV = 'https://gtfs.ovapi.nl/nl/';
 
 const get = async (url, headers = {}) => {
@@ -92,12 +92,12 @@ const TTL = {transit: 20, trains: 20, trouble: 45, local: 60};
 export const live = async (request, env, ctx) => {
   if (request.method !== 'GET') return new Response(null, {status: 405, headers: {allow: 'GET'}});
   const {origin, pathname, searchParams} = new URL(request.url);
-  if (pathname === '/live/data/record.json') {
+  if (pathname === '/lazyroute/data/record.json') {
     const numbers = [...new Set((searchParams.get('trains') ?? '').split(',').filter(n => /^\d{1,7}$/.test(n)))].slice(0, 80);
     return Response.json(await env.LIVE.get(env.LIVE.idFromName('nl'), {locationHint: 'weur'}).record(numbers), {headers: {'cache-control': 'private, max-age=600'}});
   }
   const key = origin + pathname, hit = await caches.default.match(key); if (hit) return hit;
-  const feed = pathname.match(/^\/live\/data\/(\w+)\.json$/)?.[1];
+  const feed = pathname.match(/^\/lazyroute\/data\/(\w+)\.json$/)?.[1];
   if (!Object.hasOwn(TTL, feed ?? '')) return new Response('Not found', {status: 404, headers: {'cache-control': 'no-store'}});
   const v = await env.LIVE.get(env.LIVE.idFromName('nl'), {locationHint: 'weur'}).json(feed);
   if (!v) return Response.json({error: 'This source is not answering right now.'}, {status: 503, headers: {'cache-control': 'no-store'}});

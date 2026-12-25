@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {update, rebuild, reroute, place, trouble, patience, underway} from '../public/live/follow.js';
+import {update, rebuild, reroute, place, trouble, patience, underway} from '../public/lazyroute/follow.js';
 
 const M = 60, end = (name, m, late = 0) => ({name, place: name, lon: 5, lat: 52, at: m * M, late, track: '1', moved: false}), walk = (a, b, m, n) => ({kind: 'walk', from: end(a, m), to: end(b, n), path: [], meters: 300});
 const ride = (id, a, b, m, n) => ({kind: 'train', id, line: id, from: end(a, m), to: end(b, n), calls: [end('mid', (m + n) / 2)], path: [], gone: false});

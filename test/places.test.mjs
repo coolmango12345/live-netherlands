@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {sharpen, exact, old} from '../public/live/places.js';
+import {sharpen, exact, old} from '../public/lazyroute/places.js';
 
 const device = steps => { const g = {on: 0, options: null, watchPosition(ok, no, o) { g.on++; g.options = o; steps.forEach(([ms, acc, code]) => setTimeout(() => g.on && (code ? no({code}) : ok({coords: {longitude: 5 + acc / 1e5, latitude: 52, accuracy: acc}})), ms)); return 1; }, clearWatch() { g.on--; }}; return g; };
 test('a rough first position is not taken when a sharp one follows', async () => {

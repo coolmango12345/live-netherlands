@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {judge, fromOpen, fromMet, forecast, weather, cloudy} from '../public/live/weather.js';
+import {judge, fromOpen, fromMet, forecast, weather, cloudy} from '../public/lazyroute/weather.js';
 
 const dry = {rate: 0, chance: 0, feels: 12, wind: 10, gust: 20, cloud: 80, code: 3}, is = more => { const j = judge({...dry, ...more}); return [j.factor, j.words]; };
 const T = Math.floor(Date.now() / 3600e3) * 3600, hourly = {time: [T, T + 3600, T + 7200], apparent_temperature: [12, 12, 12], precipitation: [9, 0, 2], precipitation_probability: [0, 0, 90], weather_code: [3, 3, 61], cloud_cover: [80, 80, 90], wind_speed_10m: [10, 10, 10], wind_gusts_10m: [20, 20, 20]};

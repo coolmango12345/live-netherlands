@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {sun, sides, seat, view, glance} from '../public/live/sun.js';
+import {sun, sides, seat, view, glance} from '../public/lazyroute/sun.js';
 const t = s => Date.parse(s) / 1000, close = (a, b, d) => assert.ok(Math.abs(a - b) < d, `${a} is not near ${b}`);
 
 test('the sun stands where the seasons say', () => {

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ask, pace} from '../public/live/ask.js';
-import {plan, reach} from '../public/live/trips.js';
-import {guess} from '../public/live/errands.js';
-import {load} from '../public/live/weights.js';
+import {ask, pace} from '../public/lazyroute/ask.js';
+import {plan, reach} from '../public/lazyroute/trips.js';
+import {guess} from '../public/lazyroute/errands.js';
+import {load} from '../public/lazyroute/weights.js';
 
 Object.assign(pace, {gap: 1, waits: [5, 10]});
 const ok = v => ({ok: true, json: async () => v}), pause = ms => new Promise(r => setTimeout(r, ms));

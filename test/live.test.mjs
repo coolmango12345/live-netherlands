@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {domino, localAlerts, localTrouble, parseAlerts, parseRoutes, parseTrains, parseTrouble, parseVehicles, serviceTime, stopNames, trainNotices} from '../src/live/parse.js';
-import {network, position} from '../public/live/track.js';
+import {network, position} from '../public/lazyroute/track.js';
 
 // a tiny Protocol Buffers writer, enough to make transit feeds
 const varint = n => { let v = BigInt.asUintN(64, BigInt(n)); const b = []; do { b.push(Number(v & 127n) | (v > 127n ? 128 : 0)); v >>= 7n; } while (v); return b; };
@@ -40,7 +40,7 @@ test('track: follows the line between stations and waits at them', () => {
 });
 
 test('the real network connects the big stations by rail', () => {
-  const net = network(JSON.parse(readFileSync(new URL('../public/live/rail.json', import.meta.url))));
+  const net = network(JSON.parse(readFileSync(new URL('../public/lazyroute/rail.json', import.meta.url))));
   for (const [a, b] of [['asd', 'ut'], ['ut', 'ehv'], ['rtd', 'gvc'], ['zl', 'gn'], ['ah', 'nm'], ['ehv', 'mt']]) assert.ok(net.path([[a, 0, 0], [b, 900, 900]])[0].line.length > 10, a + '-' + b);
 });
 

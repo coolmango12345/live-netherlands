@@ -34,7 +34,7 @@ const label = (id, size, min, places) => color('annotaties', 'symbol', {'text-co
 const map = new LiveMap({
   container: 'map', attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, minZoom: 5.2, maxZoom: 16, maxBounds: [[-1, 48.6], [11.6, 55.6]], fadeDuration: 0,
   bounds: [[3.3, 50.72], [7.25, 53.6]], fitBoundsOptions: {padding: padding()},
-  style: {version: 8, sources: {land: {type: 'geojson', data: '/live/land.json'}, trouble: {type: 'geojson', data: NONE}, trip: {type: 'geojson', data: NONE}, reach: {type: 'geojson', data: NONE}, nl: {type: 'vector', tiles: [TILES], minzoom: 7, maxzoom: 14, bounds: [2.5, 50.5, 7.6, 54]}}, layers: [
+  style: {version: 8, sources: {land: {type: 'geojson', data: '/lazyroute/land.json'}, trouble: {type: 'geojson', data: NONE}, trip: {type: 'geojson', data: NONE}, reach: {type: 'geojson', data: NONE}, nl: {type: 'vector', tiles: [TILES], minzoom: 7, maxzoom: 14, bounds: [2.5, 50.5, 7.6, 54]}}, layers: [
     {id: 'sea', type: 'background', paint: {'background-color': '#18235a'}},
     {id: 'land', type: 'fill', source: 'land', paint: {'fill-color': '#26357a', 'fill-antialias': false}},
     color('nederland', 'fill', {'fill-color': '#26357a'}, {minzoom: 8.5}),
@@ -64,7 +64,7 @@ const waiting = {};
 const load = async source => {
   if (waiting[source]) return; waiting[source] = true;
   try {
-    const r = await fetch(`/live/data/${source}.json`); if (!r.ok) throw new Error(r.status);
+    const r = await fetch(`/lazyroute/data/${source}.json`); if (!r.ok) throw new Error(r.status);
     data[source] = await r.json(); state[source] = now() - data[source].checked > 2.2 * every[source] + 60 ? 'old' : 'ok'; got[source]?.(data[source]);
   } catch { state[source] = 'down'; for (const k in LAYERS) if (k === source && !data[source]) say(k, 'No answer'); if (source === 'trouble' && !data.trouble) say('trouble', 'No answer'); list(); }
   finally { waiting[source] = false; due[source] = now() + (state[source] === 'ok' ? every[source] : state[source] === 'old' ? 10 : 30); }
@@ -74,7 +74,7 @@ const tick = () => { if (!document.hidden) for (const s in every) if (wanted(s) 
 setInterval(tick, 1000); document.addEventListener('visibilitychange', tick);
 
 let net = null, trains = [], buses = new globalThis.Map();
-const rail = fetch('/live/rail.json').then(r => r.json()).then(j => { net = network(j); if (data.trains) got.trains(data.trains); if (data.trouble) got.trouble(data.trouble); });
+const rail = fetch('/lazyroute/rail.json').then(r => r.json()).then(j => { net = network(j); if (data.trains) got.trains(data.trains); if (data.trouble) got.trouble(data.trouble); });
 const got = {
   trains(d) {
     if (!net) return;

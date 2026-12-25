@@ -95,5 +95,6 @@ export const planner = ({home, stations, draw, paint}) => {
   const open = () => { if (!ends.from.place && !$('from').value && home() && !old(home())) ends.from.set(home()); $('trip').showModal(); if (!now && !$('from').closest('[hidden]')) $(ends.from.place ? 'to' : 'from').focus(); };
   $('go').onclick = () => { if (mine.trip) { $('ride').showModal(); $('ride').scrollTop = 0; } else open(); }; $('other').onclick = () => { $('ride').close(); open(); };
   $('clear').onclick = clear;
+  if (!store('ride')) { if (home() && !old(home())) ends.from.set(home()); $('trip').showModal(); }      // the page starts with the planner, unless a trip is being followed
   $('trip').onclick = e => { if (e.target === $('trip')) $('trip').close(); };
 };

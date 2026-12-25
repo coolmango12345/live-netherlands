@@ -3,7 +3,7 @@ const known = new Map();
 export const learn = async trips => {
   const ask = [...new Set(trips.flatMap(t => t.rides.map(r => r.number)).filter(n => n && !known.has(n)))].slice(0, 80);
   if (ask.length) try {
-    const r = await fetch(`/live/data/record.json?trains=${ask}`, {signal: AbortSignal.timeout(6000)}); if (!r.ok) throw new Error(r.status);
+    const r = await fetch(`/lazyroute/data/record.json?trains=${ask}`, {signal: AbortSignal.timeout(6000)}); if (!r.ok) throw new Error(r.status);
     const {trains} = await r.json(); for (const n of ask) known.set(n, trains[n] ?? '');
   } catch { return; }                               // no record is no reason to hold up a trip
   for (const t of trips) t.risk = t.rides.reduce((s, r) => s + risk(known.get(r.number) ?? ''), 0);

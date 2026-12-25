@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {network} from '../public/live/track.js';
-import {bestOrder, total, guess, fairest, between} from '../public/live/errands.js';
+import {network} from '../public/lazyroute/track.js';
+import {bestOrder, total, guess, fairest, between} from '../public/lazyroute/errands.js';
 
 test('the best order equals trying every order', () => {
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -23,6 +23,6 @@ test('the fairest station is not next door to one person', () => {
   assert.deepEqual(fairest(S, [[r(5, 2, 0)], [r(6, 2, 0)]]), []);
 });
 test('people at the ends of the country get the hubs in between, and every hub exists', () => {
-  const all = network(JSON.parse(readFileSync(new URL('../public/live/rail.json', import.meta.url)))).all();
+  const all = network(JSON.parse(readFileSync(new URL('../public/lazyroute/rail.json', import.meta.url)))).all();
   assert.equal(between(all, [{lon: 5, lat: 52}], 99).length, 16); assert.ok(between(all, [{lon: 6.568, lat: 53.219}, {lon: 5.689, lat: 50.849}]).some(s => /Arnhem|Utrecht|Deventer/.test(s.name)));
 });

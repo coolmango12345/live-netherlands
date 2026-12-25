@@ -98,7 +98,7 @@ export const modes = ({home, stations, moment, sort, show, draw, paint, bar, fro
   const been = new Set();
   job('surprise', async mine => {
     const a = await start(); if (!a) return; const {minutes, rides} = limits(), {time} = moment(), out = $('dayout'), by = sort(); out.replaceChildren(); say('Picking a place');
-    const [days, all] = await Promise.all([fetch('/live/days.json').then(r => r.json()), reach(a, minutes, {time, rides})]); if (!mine()) return;
+    const [days, all] = await Promise.all([fetch('/lazyroute/days.json').then(r => r.json()), reach(a, minutes, {time, rides})]); if (!mine()) return;
     const can = days.map(([name, lon, lat, why]) => ({name, lon, lat, why})).filter(p => { const g = guess(a, p, all); return !g.lost && !g.walk && g.min <= minutes + 15; }); if (!can.length) return say('Nothing on the list is that close. Allow more time or more changes.');
     let fresh = can.filter(p => !been.has(p.name)); if (!fresh.length) { been.clear(); fresh = can; }
     for (let tries = 0; tries < 3 && fresh.length; tries++) {

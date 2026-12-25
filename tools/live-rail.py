@@ -1,5 +1,5 @@
-# Builds public/live/rail.json: Dutch railway stations and the track between neighbouring stations.
-# Usage: python3 rail.py gtfs-nl.zip public/live/rail.json   (source: https://gtfs.ovapi.nl/nl/)
+# Builds public/lazyroute/rail.json: Dutch railway stations and the track between neighbouring stations.
+# Usage: python3 rail.py gtfs-nl.zip public/lazyroute/rail.json   (source: https://gtfs.ovapi.nl/nl/)
 import csv, io, json, math, sys, zipfile
 from collections import defaultdict
 z = zipfile.ZipFile(sys.argv[1])
