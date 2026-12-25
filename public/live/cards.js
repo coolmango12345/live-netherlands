@@ -1,6 +1,7 @@
 // A trip as a card that opens: times, rides, effort, and what to do when a ride is cancelled.
 import {el, button, clock, day, min, long, far, count} from './ui.js';
 import {LEVELS, same} from './effort.js';
+import {cloudy} from './weather.js';
 import {weights} from './weights.js';
 import {seat} from './sun.js';
 import {habit} from './habits.js';
@@ -33,7 +34,7 @@ export const card = (s, trip, {open, fill, show, title}) => {      // s: the ses
       return;
     }
     if (legs[i - 1] && legs[i - 1].kind !== 'walk') body.append(el('p', 'walk', `${long(l.from.at - legs[i - 1].to.at)} to change`));
-    const sun = l.gone ? '' : seat(l), past = habit(l);
+    const side = l.gone ? '' : seat(l), half = l.path[l.path.length >> 1], sun = side && cloudy({lon: half[0], lat: half[1]}, (l.from.at + l.to.at) / 2) ? 'Cloudy on the way, so it hardly matters which side you sit on.' : side, past = habit(l);
     body.append(el('div', `leg ${l.kind}`, '', stop(l.from), el('p', '', '', el('b', l.kind, l.line), ` ${[l.by, l.toward && `towards ${l.toward}`].filter(Boolean).join(', ')}. ${l.gone ? 'Cancelled.' : `${count(l.stops, 'stop')}, ${long(l.to.at - l.from.at)}.`}${l.live ? '' : ' Timetable only.'}`),
       ...l.notes.map(n => el('p', 'note', n)), sun && el('p', 'sun', sun), past && el('p', 'past', past), stop(l.to), spare(s, trip, l, cov.all[rides.indexOf(l)])));
   });

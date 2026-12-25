@@ -41,7 +41,9 @@ export const forecast = async (spots, most = 12) => {
   if (fresh.length) { const p = get(fresh).catch(() => {}).finally(() => fresh.forEach(c => busy.delete(c))); fresh.forEach(c => busy.set(c, p)); }
   await Promise.all(want.map(c => busy.get(c)));
 };
-export const weather = (p, t) => {                  // null when it is not known for that place and moment
+const at = (p, t) => {
   let best = null, far = .5; for (const [c, k] of known) { if (Date.now() - k.at > 4 * KEEP) continue; const [lat, lon] = c.split(',').map(Number), d = Math.hypot(lat - p.lat, (lon - p.lon) * .62); if (d < far) { far = d; best = k; } }
-  const r = best?.rows.find(r => t >= r.from && t < r.to); return r ? judge(r) : null;
+  return best?.rows.find(r => t >= r.from && t < r.to);
 };
+export const weather = (p, t) => { const r = at(p, t); return r ? judge(r) : null; };      // null when it is not known for that place and moment
+export const cloudy = (p, t) => (at(p, t)?.cloud ?? 0) >= 85;
