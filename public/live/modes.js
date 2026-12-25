@@ -72,11 +72,11 @@ export const modes = ({home, stations, moment, sort, show, draw, paint, bar, fro
   job('meet', async mine => {
     const list = await people.settle(); if (!list) return; if (list.length < 2) return say('Enter at least two addresses.');
     const {time, arrive} = moment(), who = list.map(r => r.field.place), names = list.map(r => { const i = people.all.indexOf(r); return i ? `Person ${i + 1}` : 'You'; }), out = $('meetlist'); out.replaceChildren(); say('Looking at what everyone can reach');
-    let spots = []; for (const m of [75, 110]) { const got = await Promise.all(who.map(p => reach(p, m, {time: arrive ? later(time, -m) : time}))); if (!mine()) return; spots = fairest(stations.all(), got); if (spots.length) break; }
+    let spots = []; for (const m of [75, 110]) { const got = await Promise.all(who.map(p => reach(p, m, {time: arrive ? later(time, -m) : time}).catch(() => null))); if (!mine()) return; if (got.some(g => !g)) break; spots = fairest(stations.all(), got); if (spots.length) break; }
     if (!spots.length) spots = between(stations.all(), who);
-    say('Planning the trips'); const by = sort();
-    const plans = (await Promise.all(spots.map(async spot => { const each = await Promise.all(who.map(async p => { const s = session({from: p, to: spot, time, arrive}); await s.load(); const t = order(near(s.trips, arrive), by, arrive)[0]; return t && {s, t}; })); return each.every(Boolean) ? {spot, each} : null; }))).filter(Boolean); if (!mine()) return;
-    if (!plans.length) return say('No trips found around this time. Try another time.');
+    say(`Planning trips to ${and(spots.map(s => s.name))}`); const by = sort(); let missed = 0;
+    const plans = (await Promise.all(spots.map(async spot => { try { const each = await Promise.all(who.map(async p => { const s = session({from: p, to: spot, time, arrive, light: true}); await s.load(); const t = order(near(s.trips, arrive), by, arrive)[0]; return t && {s, t}; })); return each.every(Boolean) ? {spot, each} : null; } catch (e) { console.error(e); missed++; return null; } }))).filter(Boolean); if (!mine()) return;
+    if (!plans.length) return say(missed ? FAIL : 'No trips found around this time. Try another time.');
     const burden = ({t}) => t.effort.points + min(t.end - t.start) / 4, worst = p => Math.max(...p.each.map(burden)) + .3 * p.each.reduce((s, e) => s + burden(e), 0) / p.each.length;
     plans.sort((a, b) => worst(a) - worst(b));
     out.append(...plans.map((p, n) => {
@@ -85,7 +85,7 @@ export const modes = ({home, stations, moment, sort, show, draw, paint, bar, fro
         ...p.each.map((e, i) => lone(e.s, e.t, {show, title: `${names[i]}, from ${who[i].name}`})),
         button('show', 'Show on map', () => { paint(null); bar(p.spot.name, `Meeting point for ${who.length}`); draw(joined(p.each.map(e => e.t), [...who.map((w, i) => [w.lon, w.lat, names[i], 1]), [p.spot.lon, p.spot.lat, p.spot.name, 1]])); })); return box;
     }));
-    say(`${count(plans.length, 'station')} compared for ${who.length} people. Open a trip for its backups.`); top();
+    say(`${count(plans.length, 'station')} compared for ${who.length} people.${missed ? ` The trip planner did not answer for ${missed} more.` : ''} Open a trip for its backups.`); top();
   });
 
   // ---------- reach and a day out ----------

@@ -1,4 +1,5 @@
 // Reads trips from Transitous (https://transitous.org), the open planner. Nothing here touches the page.
+import {ask as get} from './ask.js';
 const API = 'https://api.transitous.org/api/v6/plan', MODES = 'RAIL,SUBWAY,TRAM,BUS,FERRY', ZONE = 'Europe/Amsterdam';
 const secs = t => Date.parse(t) / 1000;
 
@@ -36,13 +37,13 @@ export const dutchText = t => new Date(t).toLocaleString('sv-SE', {timeZone: ZON
 
 const ask = async (from, to, more) => {
   const q = new URLSearchParams({fromPlace: `${from.lat},${from.lon}`, toPlace: `${to.lat},${to.lon}`, transitModes: MODES, ...more});
-  const r = await fetch(`${API}?${q}`, {signal: AbortSignal.timeout(25000)}); if (!r.ok) throw new Error(r.status); return r.json();
+  return get(`${API}?${q}`);
 };
 const read = j => j.itineraries.map(readTrip).filter(t => t.rides.length);
 
-export const plan = async ({from, to, time, arrive, page}) => {
+export const plan = async ({from, to, time, arrive, page, light}) => {
   const when = {...time && {time}, ...arrive && {arriveBy: true}, ...page && {pageCursor: page}};
-  const [all, easy] = await Promise.all([ask(from, to, {numItineraries: 8, ...when}), ask(from, to, {numItineraries: 6, maxPreTransitTime: 360, maxPostTransitTime: 360, ...when}).catch(() => null)]);      // the second allows at most six minutes of walking at each end
+  const [all, easy] = await Promise.all([ask(from, to, {numItineraries: 8, ...when}), light ? null : ask(from, to, {numItineraries: 6, maxPreTransitTime: 360, maxPostTransitTime: 360, ...when}).catch(() => null)]);      // the second allows at most six minutes of walking at each end; a light question leaves it out
   let j = all, far = false;
   if (!j.itineraries.length && !j.direct?.length && !page) { far = true; j = await ask(from, to, {numItineraries: 5, maxPreTransitTime: 3600, maxPostTransitTime: 3600, searchWindow: 7200, ...when}); }      // far from any stop: allow an hour's walk
   return {trips: [...read(j), ...easy ? read(easy) : []], walk: j.direct?.length ? readTrip(j.direct[0]) : null, earlier: j.previousPageCursor, later: j.nextPageCursor, far};
@@ -52,6 +53,5 @@ export const onward = async (stop, to) => read(await ask(stop, to, {numItinerari
 // Everywhere within some minutes: [{name, lon, lat, min, rides}], one entry a stop. The answer is large, so ask for no more time than needed.
 export const reach = async (from, minutes, {time, rides} = {}) => {
   const q = new URLSearchParams({one: `${from.lat},${from.lon}`, maxTravelTime: minutes, transitModes: MODES, ...time && {time}, ...rides && {maxTransfers: rides - 1}});
-  const r = await fetch(`${API.replace('v6/plan', 'v1/one-to-all')}?${q}`, {signal: AbortSignal.timeout(30000)}); if (!r.ok) throw new Error(r.status);
-  return (await r.json()).all.map(({place, duration, k}) => ({name: place.name, lon: place.lon, lat: place.lat, min: duration, rides: k}));
+  return (await get(`${API.replace('v6/plan', 'v1/one-to-all')}?${q}`, 30000)).all.map(({place, duration, k}) => ({name: place.name, lon: place.lon, lat: place.lat, min: duration, rides: k}));
 };
